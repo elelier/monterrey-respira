@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
+    "check:static": "node scripts/check-static-seo.mjs",
     "lint": "eslint src && tsc --noEmit",
     "lint:fix": "eslint src --fix && tsc --noEmit",
     "typecheck": "tsc --noEmit",
