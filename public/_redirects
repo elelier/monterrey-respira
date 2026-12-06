@@ -1,3 +1,6 @@
+# Cloudflare Pages sirve primero los archivos estáticos que existen en dist/
+# (robots.txt, sitemap.xml, manifest.json, assets/...). El catch-all de abajo
+# solo aplica a rutas sin archivo, para el fallback de la SPA.
 /acerca-de /acerca-de/index.html 200
 /datos-y-apis /datos-y-apis/index.html 200
 /asociaciones /asociaciones/index.html 200
