@@ -50,6 +50,14 @@ export default function AlertTokenPage({ mode }: AlertTokenPageProps) {
   );
   const autoRan = useRef(false);
 
+  // Quita el token de la barra de direcciones en cuanto lo leemos, para que no
+  // quede en el historial ni lo capture ningún script de terceros.
+  useEffect(() => {
+    if (token && window.location.search) {
+      window.history.replaceState(window.history.state, '', window.location.pathname);
+    }
+  }, [token]);
+
   const run = async () => {
     if (!tokenIsValid) return;
     setState('working');

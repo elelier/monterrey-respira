@@ -56,3 +56,13 @@ describe('AlertTokenPage', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('caducó'));
   });
 });
+
+describe('AlertTokenPage token hygiene', () => {
+  it('removes the token from the address bar after reading it', async () => {
+    unsubscribeFromAlerts.mockResolvedValue({ ok: true, status: 'unsubscribed' });
+    window.history.replaceState(null, '', `/alertas/baja?token=${TOKEN}`);
+    renderAt('unsubscribe', `?token=${TOKEN}`);
+    await waitFor(() => expect(window.location.search).toBe(''));
+    expect(unsubscribeFromAlerts).toHaveBeenCalledWith(TOKEN);
+  });
+});
