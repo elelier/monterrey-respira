@@ -128,14 +128,7 @@ export default function Dashboard() {
         />
       </div>
 
-      {airQualityData.dataQuality === 'degraded'
-        && airQualityData.measurementFreshness !== 'stale'
-        && airQualityData.degradationReason && (
-        <div className="callout callout--warning mb-4 hidden sm:block" role="status">
-          {airQualityData.degradationReason}
-        </div>
-      )}
-
+      {/* El motivo de degradación ya se muestra dentro de la tarjeta AQI; no se repite aquí. */}
       {error && (
         <div className="callout callout--warning mb-4" role="status">
           {error}

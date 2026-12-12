@@ -58,21 +58,16 @@ interface AirQualityProviderProps {
 const CACHE_KEY = 'airQualityDataCache:v2-weather-context';
 const CACHE_EXPIRATION_TIME = 60 * 60 * 1000;
 
+// Mensajes para la ciudadanía: sin nombres técnicos. El detalle técnico queda en la consola.
+const FRIENDLY_UNAVAILABLE = 'Por ahora no pudimos obtener la lectura más reciente. Intenta de nuevo en unos minutos.';
+const FRIENDLY_CACHED = 'No pudimos actualizar la lectura; te mostramos la última que guardamos en este dispositivo.';
+
 function getRpcFailureReason(error: unknown): string {
-  if (!isAirQualityServiceError(error)) {
-    return 'No se pudo consultar la fuente publica de calidad del aire.';
+  if (isAirQualityServiceError(error)) {
+    console.warn('Air quality RPC failure:', error.code);
   }
 
-  switch (error.code) {
-    case 'supabase_config_missing':
-      return 'El deployment publico no tiene configurada la conexion de Supabase.';
-    case 'supabase_rpc_error':
-      return 'Supabase rechazo o no pudo ejecutar la RPC publica de calidad del aire.';
-    case 'supabase_unexpected_response':
-      return 'La RPC de calidad del aire respondio con un formato inesperado.';
-    default:
-      return 'No se pudo consultar la fuente publica de calidad del aire.';
-  }
+  return FRIENDLY_UNAVAILABLE;
 }
 
 function buildDegradedAirQualityData(city: CityOption, reason: string): AirQualityData {
@@ -307,12 +302,13 @@ export function AirQualityProvider({ children }: AirQualityProviderProps) {
       } else {
         const degradedData = buildDegradedAirQualityData(
           selectedCity,
-          'Supabase devolvio una respuesta vacia para la RPC de calidad del aire.',
+          FRIENDLY_UNAVAILABLE,
         );
         setCityDataArray([]);
         setAirQualityData(degradedData);
         setTheme(getAirQualityTheme('unknown'));
-        setError('No se pudieron cargar datos de calidad del aire.');
+        // La tarjeta ya explica que no hay lectura; no repetimos el aviso arriba.
+        setError(null);
       }
     } catch (err) {
       console.error('Error fetching air quality data:', err);
@@ -320,12 +316,14 @@ export function AirQualityProvider({ children }: AirQualityProviderProps) {
 
       if (cachedRows) {
         applyTransformedData(cachedRows, selectedCity);
-        setError(`${getRpcFailureReason(err)} Mostrando la ultima lectura guardada localmente.`);
+        getRpcFailureReason(err);
+        setError(FRIENDLY_CACHED);
       } else {
         const degradedData = buildDegradedAirQualityData(selectedCity, getRpcFailureReason(err));
         setAirQualityData(degradedData);
         setTheme(getAirQualityTheme('unknown'));
-        setError('No se pudieron cargar datos de calidad del aire.');
+        // La tarjeta ya explica que no hay lectura; no repetimos el aviso arriba.
+        setError(null);
       }
     } finally {
       setLoading(false);
