@@ -1,4 +1,4 @@
-import { FormEvent, useId, useState } from 'react';
+import { FormEvent, useEffect, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { IoNotificationsOutline } from 'react-icons/io5';
 import { MONTERREY_LOCATIONS_WITH_COORDS } from '../services/apiService';
@@ -29,12 +29,20 @@ const GENERIC_ERROR = 'No pudimos registrar tu solicitud ahora. Intenta más tar
 export default function AlertSubscribeCard({ defaultCityId }: AlertSubscribeCardProps) {
   const [email, setEmail] = useState('');
   const [cityId, setCityId] = useState(defaultCityId);
+  const [cityTouched, setCityTouched] = useState(false);
   const [consent, setConsent] = useState(false);
   const [state, setState] = useState<FormState>('idle');
   const [errorMessage, setErrorMessage] = useState('');
   const emailId = useId();
   const cityIdField = useId();
   const consentId = useId();
+
+  // Sigue al municipio del tablero mientras la persona no elija otro en el formulario.
+  useEffect(() => {
+    if (!cityTouched) {
+      setCityId(defaultCityId);
+    }
+  }, [defaultCityId, cityTouched]);
 
   if (!isAlertsSubscribeEnabled()) {
     return null;
@@ -112,7 +120,10 @@ export default function AlertSubscribeCard({ defaultCityId }: AlertSubscribeCard
             <select
               id={cityIdField}
               value={cityId}
-              onChange={(event) => setCityId(Number(event.target.value))}
+              onChange={(event) => {
+                setCityId(Number(event.target.value));
+                setCityTouched(true);
+              }}
               className="w-full rounded-xl border border-[var(--mty-border)] bg-transparent p-2 text-sm text-[var(--mty-text)] focus:outline-none focus:ring-2 focus:ring-[var(--mty-focus)]"
             >
               {MONTERREY_LOCATIONS_WITH_COORDS.map((city) => (

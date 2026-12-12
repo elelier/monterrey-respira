@@ -66,3 +66,26 @@ describe('AlertTokenPage token hygiene', () => {
     expect(unsubscribeFromAlerts).toHaveBeenCalledWith(TOKEN);
   });
 });
+
+describe('AlertTokenPage retry', () => {
+  it('lets the person retry a failed unsubscribe with the token kept in memory', async () => {
+    unsubscribeFromAlerts
+      .mockResolvedValueOnce({ ok: false, reason: 'timeout' })
+      .mockResolvedValueOnce({ ok: true, status: 'unsubscribed' });
+    window.history.replaceState(null, '', `/alertas/baja?token=${TOKEN}`);
+    renderAt('unsubscribe', `?token=${TOKEN}`);
+    await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
+    expect(window.location.search).toBe('');
+    fireEvent.click(screen.getByRole('button', { name: 'Intentar de nuevo' }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('ya no te enviaremos alertas'));
+    expect(unsubscribeFromAlerts).toHaveBeenLastCalledWith(TOKEN);
+  });
+
+  it('does not offer retry for invalid tokens', async () => {
+    confirmAlerts.mockResolvedValue({ ok: false, reason: 'invalid_token' });
+    renderAt('confirm', `?token=${TOKEN}`);
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar mis alertas' }));
+    await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
+    expect(screen.queryByRole('button', { name: 'Intentar de nuevo' })).not.toBeInTheDocument();
+  });
+});

@@ -42,9 +42,12 @@ function describeResult(mode: Mode, result: AlertRpcResult): string {
 
 export default function AlertTokenPage({ mode }: AlertTokenPageProps) {
   const [searchParams] = useSearchParams();
-  const token = searchParams.get('token');
+  // Se guarda en memoria al abrir la página: luego se quita de la URL y debe
+  // seguir disponible para reintentar.
+  const [token] = useState(() => searchParams.get('token'));
   const tokenIsValid = isValidAlertToken(token);
   const [state, setState] = useState<ViewState>(tokenIsValid ? 'ready' : 'error');
+  const [canRetry, setCanRetry] = useState(false);
   const [message, setMessage] = useState(
     tokenIsValid ? '' : 'Este enlace no es válido. Revisa que lo hayas copiado completo.',
   );
@@ -63,6 +66,7 @@ export default function AlertTokenPage({ mode }: AlertTokenPageProps) {
     setState('working');
     const result = mode === 'confirm' ? await confirmAlerts(token) : await unsubscribeFromAlerts(token);
     setMessage(describeResult(mode, result));
+    setCanRetry(!result.ok && (result.reason === 'network_error' || result.reason === 'timeout'));
     setState(result.ok ? 'done' : 'error');
   };
 
@@ -104,6 +108,15 @@ export default function AlertTokenPage({ mode }: AlertTokenPageProps) {
             <p role={state === 'error' ? 'alert' : 'status'} className="text-sm font-semibold text-[var(--mty-text)]">
               {message}
             </p>
+            {canRetry && (
+              <button
+                type="button"
+                onClick={() => void run()}
+                className="mr-4 rounded-full bg-[var(--mty-accent-soft)] px-4 py-2 text-sm font-semibold text-[var(--mty-text)] focus:outline-none focus:ring-2 focus:ring-[var(--mty-focus)]"
+              >
+                Intentar de nuevo
+              </button>
+            )}
             <Link to="/" className="text-sm underline">Volver a MonterreyRespira</Link>
           </div>
         )}

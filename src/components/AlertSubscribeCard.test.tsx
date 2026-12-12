@@ -66,3 +66,15 @@ describe('AlertSubscribeCard', () => {
     expect(submitAlertWaitlistSignal).not.toHaveBeenCalled();
   });
 });
+
+describe('AlertSubscribeCard city sync', () => {
+  it('follows the dashboard city until the person picks one', () => {
+    enabled = true;
+    const { rerender } = render(<MemoryRouter><AlertSubscribeCard defaultCityId={9} /></MemoryRouter>);
+    rerender(<MemoryRouter><AlertSubscribeCard defaultCityId={7} /></MemoryRouter>);
+    expect(screen.getByLabelText('Municipio')).toHaveValue('7');
+    fireEvent.change(screen.getByLabelText('Municipio'), { target: { value: '12' } });
+    rerender(<MemoryRouter><AlertSubscribeCard defaultCityId={9} /></MemoryRouter>);
+    expect(screen.getByLabelText('Municipio')).toHaveValue('12');
+  });
+});
