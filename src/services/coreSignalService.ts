@@ -10,8 +10,16 @@ const CORE_DB_SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_CORE_DB_SUPABASE_P
 const CORE_SPACE_KEY = import.meta.env.VITE_CORE_SPACE_KEY;
 const CORE_APP_KEY = import.meta.env.VITE_CORE_APP_KEY;
 
+const FEEDBACK_SIGNAL_ENABLED = import.meta.env.VITE_FEEDBACK_SIGNAL_ENABLED === 'true';
+
 const OUT_OF_COVERAGE_SIGNAL_KIND = 'out_of_coverage_geolocation';
 const CITY_SHARE_SIGNAL_KIND = 'city_share';
+const FEEDBACK_SIGNAL_KIND = 'feedback';
+
+/** Tiempo máximo de espera para cualquier señal; nunca debe bloquear la página. */
+export const CORE_SIGNAL_TIMEOUT_MS = 3000;
+export const FEEDBACK_MESSAGE_MAX_LENGTH = 500;
+export const FEEDBACK_MESSAGE_MIN_LENGTH = 5;
 
 let coreDbClient: SupabaseClient | null = null;
 
@@ -58,6 +66,46 @@ function addBrowserContext(data: Record<string, string | number | null>) {
   return data;
 }
 
+export type CoreSignalResult =
+  | { ok: true; skipped: false; data: unknown }
+  | { ok: false; skipped: true; reason: 'core_db_config_missing' | 'feature_disabled' | 'invalid_input' }
+  | { ok: false; skipped: false; reason: 'submit_signal_error' | 'timeout'; error?: unknown };
+
+async function submitCoreSignal(payload: Record<string, unknown>): Promise<CoreSignalResult> {
+  const supabase = getCoreDbClient();
+
+  if (!supabase || !hasCoreSignalKeys()) {
+    return { ok: false, skipped: true, reason: 'core_db_config_missing' };
+  }
+
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timeoutId = setTimeout(() => controller?.abort(), CORE_SIGNAL_TIMEOUT_MS);
+
+  try {
+    const request = supabase.rpc('submit_signal', { payload });
+    const { data, error } = controller ? await request.abortSignal(controller.signal) : await request;
+
+    if (controller?.signal.aborted) {
+      return { ok: false, skipped: false, reason: 'timeout' };
+    }
+
+    if (error) {
+      return { ok: false, skipped: false, reason: 'submit_signal_error', error };
+    }
+
+    return { ok: true, skipped: false, data };
+  } catch (error) {
+    return {
+      ok: false,
+      skipped: false,
+      reason: controller?.signal.aborted ? 'timeout' : 'submit_signal_error',
+      error,
+    };
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
 export interface OutOfCoverageDemandSignalInput {
   nearestSupportedCity: string;
   roundedDistanceKm: number;
@@ -87,21 +135,8 @@ export function buildOutOfCoverageDemandSignalPayload({
   };
 }
 
-export async function submitOutOfCoverageDemandSignal(input: OutOfCoverageDemandSignalInput) {
-  const supabase = getCoreDbClient();
-
-  if (!supabase || !hasCoreSignalKeys()) {
-    return { ok: false, skipped: true, reason: 'core_db_config_missing' };
-  }
-
-  const payload = buildOutOfCoverageDemandSignalPayload(input);
-  const { data, error } = await supabase.rpc('submit_signal', { payload });
-
-  if (error) {
-    return { ok: false, skipped: false, reason: 'submit_signal_error', error };
-  }
-
-  return { ok: true, skipped: false, data };
+export function submitOutOfCoverageDemandSignal(input: OutOfCoverageDemandSignalInput) {
+  return submitCoreSignal(buildOutOfCoverageDemandSignalPayload(input));
 }
 
 export type CityShareMethod = 'native_share' | 'clipboard_fallback';
@@ -146,19 +181,59 @@ export function buildCityShareSignalPayload({
   };
 }
 
-export async function submitCityShareSignal(input: CityShareSignalInput) {
-  const supabase = getCoreDbClient();
+export function submitCityShareSignal(input: CityShareSignalInput) {
+  return submitCoreSignal(buildCityShareSignalPayload(input));
+}
 
-  if (!supabase || !hasCoreSignalKeys()) {
-    return { ok: false, skipped: true, reason: 'core_db_config_missing' };
+export type FeedbackType = 'idea' | 'bug';
+
+export interface FeedbackSignalInput {
+  feedbackType: FeedbackType;
+  message: string;
+  route: string;
+  citySlug: string | null;
+}
+
+export function isFeedbackSignalEnabled() {
+  return FEEDBACK_SIGNAL_ENABLED;
+}
+
+export function normalizeFeedbackMessage(message: string) {
+  return message.replace(/\s+/g, ' ').trim().slice(0, FEEDBACK_MESSAGE_MAX_LENGTH);
+}
+
+export function buildFeedbackSignalPayload({ feedbackType, message, route, citySlug }: FeedbackSignalInput) {
+  const data = addBrowserContext({
+    subtype: feedbackType,
+    message: normalizeFeedbackMessage(message),
+    route,
+    city_slug: citySlug,
+  });
+
+  // Señal anónima: sin `person`, de acuerdo con el contrato signal-submit v1.1.
+  return {
+    space_key: CORE_SPACE_KEY,
+    app_key: CORE_APP_KEY,
+    kind: FEEDBACK_SIGNAL_KIND,
+    title: feedbackType === 'bug' ? 'Reporte de falla' : 'Idea de producto',
+    summary: feedbackType === 'bug'
+      ? 'Persona anónima reportó una falla en MtyRespira.'
+      : 'Persona anónima compartió una idea para MtyRespira.',
+    priority: 'low',
+    route,
+    action_label: '¿Ideas o fallas?',
+    data,
+  };
+}
+
+export async function submitFeedbackSignal(input: FeedbackSignalInput): Promise<CoreSignalResult> {
+  if (!FEEDBACK_SIGNAL_ENABLED) {
+    return { ok: false, skipped: true, reason: 'feature_disabled' };
   }
 
-  const payload = buildCityShareSignalPayload(input);
-  const { data, error } = await supabase.rpc('submit_signal', { payload });
-
-  if (error) {
-    return { ok: false, skipped: false, reason: 'submit_signal_error', error };
+  if (normalizeFeedbackMessage(input.message).length < FEEDBACK_MESSAGE_MIN_LENGTH) {
+    return { ok: false, skipped: true, reason: 'invalid_input' };
   }
 
-  return { ok: true, skipped: false, data };
+  return submitCoreSignal(buildFeedbackSignalPayload(input));
 }
