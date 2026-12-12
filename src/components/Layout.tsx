@@ -11,6 +11,7 @@ import { Analytics } from './seo/Analytics';
 import { getCitySlug } from '../utils/cityRoutingUtils';
 import { formatNullableTimestamp, hasReliableAqi } from '../utils/airQualityDisplay';
 import { CityShareMethod, submitCityShareSignal } from '../services/coreSignalService';
+import FeedbackButton from './FeedbackButton';
 import type { AirQualityData, AirQualityStatus } from '../types';
 
 interface LayoutProps {
@@ -213,6 +214,7 @@ export default function Layout({ children }: LayoutProps) {
               <Link to="/asociaciones">Asociaciones</Link>
               <Link to="/politica-de-privacidad">Política de privacidad</Link>
             </nav>
+            <FeedbackButton citySlug={selectedCity ? getCitySlug(selectedCity) : null} />
             <div className="mt-2">
               <a href="https://ko-fi.com/Y8Y11CCJPV" target="_blank" rel="noopener noreferrer" className="inline-flex items-center rounded-full border border-[#d69a24] bg-[#f6c453] px-3 py-1.5 text-sm !text-[#241b08] shadow-sm transition-colors hover:bg-[#eab43c] hover:!text-[#171207]">
                 <img src="https://ko-fi.com/img/cup-border.png" className="mr-1 h-4 w-4 object-contain" alt="Ko-fi" />

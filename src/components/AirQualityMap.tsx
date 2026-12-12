@@ -110,7 +110,7 @@ export default function AirQualityMap() {
           Mapa metropolitano AQI
         </h2>
         <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
-          El mapa se mostrara cuando la RPC publica devuelva municipios con coordenadas validas.
+          El mapa aparecerá en cuanto tengamos lecturas de los municipios.
         </p>
       </section>
     );
@@ -126,8 +126,7 @@ export default function AirQualityMap() {
           Mapa metropolitano AQI
         </h2>
         <p className="mt-2 text-sm">
-          La RPC devolvio datos, pero ninguna ciudad incluye latitude/longitude validas. No se
-          muestra el mapa hasta recibir coordenadas confiables.
+          Por ahora no podemos ubicar los municipios en el mapa. Vuelve a intentarlo más tarde.
         </p>
       </section>
     );
@@ -155,7 +154,7 @@ export default function AirQualityMap() {
 
       {rowsWithoutCoordinates > 0 && (
         <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-          {rowsWithoutCoordinates} municipio(s) sin coordenadas en RPC.
+          {rowsWithoutCoordinates} municipio(s) no aparecen en el mapa por ahora.
         </p>
       )}
 

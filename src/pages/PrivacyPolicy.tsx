@@ -32,9 +32,10 @@ const groups: PrivacyGroup[] = [
   {
     title: '4. Señales de producto',
     items: [
-      'Cuando las variables públicas de Core DB están configuradas, el sitio puede enviar señales de compartir ciudad y de demanda fuera de cobertura mediante la RPC submit_signal.',
+      'Cuando las variables públicas de Core DB están configuradas, el sitio puede enviar señales de compartir ciudad, de demanda fuera de cobertura y de comentarios anónimos mediante la RPC submit_signal.',
       'La señal de compartir puede incluir ciudad, ruta, método de compartir, AQI disponible, estado de frescura, idioma del navegador y zona horaria.',
       'La señal fuera de cobertura puede incluir la ciudad compatible más cercana, distancia redondeada, rango de distancia, área de cobertura, idioma del navegador y zona horaria.',
+      'Si la persona usa el botón «¿Ideas o fallas?», se envía una señal anónima de comentario con el tipo (idea o falla), el texto escrito (máximo 500 caracteres), la ruta, la ciudad seleccionada, idioma del navegador y zona horaria. No se pide nombre, correo ni teléfono, y se recomienda no escribirlos en el comentario.',
       'Core DB se usa para estas señales de producto; no es la fuente de las lecturas ambientales.',
     ],
   },
