@@ -7,6 +7,7 @@ import AcercaDe from './pages/AcercaDe';
 import DatosYApis from './pages/DatosYApis';
 import PrivacyPolicy from './pages/PrivacyPolicy';
 import AqiHomeExperiment from './pages/AqiHomeExperiment';
+import AlertTokenPage from './pages/AlertToken';
 import RouteMetadata from './components/RouteMetadata';
 import './App.css';
 
@@ -44,6 +45,8 @@ function App() {
           <Route path="/datos-y-apis" element={<DatosYApis />} />
           <Route path="/politica-de-privacidad" element={<PrivacyPolicy />} />
           <Route path="/lab/aqi-home-v2" element={<AqiHomeExperiment />} />
+          <Route path="/alertas/confirmar" element={<AlertTokenPage mode="confirm" />} />
+          <Route path="/alertas/baja" element={<AlertTokenPage mode="unsubscribe" />} />
         </Routes>
         <RouteMetadata />
       </AirQualityProvider>

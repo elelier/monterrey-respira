@@ -8,6 +8,7 @@ import Recommendations from '../components/Recommendations';
 import CitySelector from '../components/CitySelector';
 import AirQualityMap from '../components/AirQualityMap';
 import CityHistoricalTrend from '../components/CityHistoricalTrend';
+import AlertSubscribeCard from '../components/AlertSubscribeCard';
 import DataTrustExplainer from '../components/DataTrustExplainer';
 import { hasReliableAqi } from '../utils/airQualityDisplay';
 
@@ -144,6 +145,7 @@ export default function Dashboard() {
           />
           <CityHistoricalTrend cityId={selectedCity.city_id} cityName={selectedCity.name} />
           <Recommendations status={hasReliableAqi(airQualityData) ? airQualityData.status : 'unknown'} />
+          <AlertSubscribeCard defaultCityId={selectedCity.city_id} />
           <div className="lg:hidden">
             <AirQualityMap />
           </div>

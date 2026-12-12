@@ -1,0 +1,58 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const confirmAlerts = vi.fn();
+const unsubscribeFromAlerts = vi.fn();
+
+vi.mock('../components/Layout', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
+vi.mock('../services/alertSubscriptionService', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../services/alertSubscriptionService')>();
+  return {
+    ...actual,
+    confirmAlerts: (...a: unknown[]) => confirmAlerts(...a),
+    unsubscribeFromAlerts: (...a: unknown[]) => unsubscribeFromAlerts(...a),
+  };
+});
+
+import AlertTokenPage from './AlertToken';
+
+const TOKEN = '00000000-0000-4000-8000-000000000000';
+const renderAt = (mode: 'confirm' | 'unsubscribe', query: string) =>
+  render(<MemoryRouter initialEntries={[`/alertas/x${query}`]}><AlertTokenPage mode={mode} /></MemoryRouter>);
+
+describe('AlertTokenPage', () => {
+  beforeEach(() => {
+    confirmAlerts.mockReset();
+    unsubscribeFromAlerts.mockReset();
+  });
+
+  it('unsubscribes in one click when the page opens', async () => {
+    unsubscribeFromAlerts.mockResolvedValue({ ok: true, status: 'unsubscribed', cityName: 'Monterrey' });
+    renderAt('unsubscribe', `?token=${TOKEN}`);
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('ya no te enviaremos alertas para Monterrey'));
+    expect(unsubscribeFromAlerts).toHaveBeenCalledTimes(1);
+  });
+
+  it('requires a click to confirm so mail scanners cannot confirm alone', async () => {
+    confirmAlerts.mockResolvedValue({ ok: true, status: 'active', cityName: 'Guadalupe' });
+    renderAt('confirm', `?token=${TOKEN}`);
+    expect(confirmAlerts).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar mis alertas' }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('¡Confirmado!'));
+    expect(confirmAlerts).toHaveBeenCalledWith(TOKEN);
+  });
+
+  it('rejects malformed tokens without calling the database', () => {
+    renderAt('unsubscribe', '?token=abc');
+    expect(screen.getByRole('alert')).toHaveTextContent('no es válido');
+    expect(unsubscribeFromAlerts).not.toHaveBeenCalled();
+  });
+
+  it('explains expired links', async () => {
+    confirmAlerts.mockResolvedValue({ ok: false, reason: 'expired' });
+    renderAt('confirm', `?token=${TOKEN}`);
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar mis alertas' }));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('caducó'));
+  });
+});

@@ -28,7 +28,7 @@ export function isAirQualityServiceError(error: unknown): error is AirQualitySer
 
 let supabaseClient: SupabaseClient | null = null;
 
-const getSupabaseClient = () => {
+export const getSupabaseClient = () => {
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
     throw new AirQualityServiceError(
       'supabase_config_missing',
