@@ -88,6 +88,11 @@
   background: var(--mty-surface-muted);
 }
 
+.surface-card--highlight {
+  border-left: 4px solid var(--mty-accent);
+  background: linear-gradient(135deg, var(--mty-accent-soft), var(--mty-surface) 70%);
+}
+
 .page-actions {
   display: flex;
   flex-wrap: wrap;
