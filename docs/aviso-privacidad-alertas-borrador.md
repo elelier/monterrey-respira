@@ -1,10 +1,10 @@
 # Aviso de privacidad para alertas por correo (BORRADOR)
 
-> Estado: **borrador sin aprobar** (issues #54 y #61). EL confirmó el 13 dic 2026 que él es el responsable y que el proveedor de correo es Cloudflare. No publicar hasta llenar los campos `[[...]]` que quedan y que alguien con criterio legal lo revise. Este texto no es asesoría legal.
+> Estado: **borrador sin aprobar** (issues #54 y #61). EL confirmó el 13 dic 2026 que él es el responsable y que el proveedor de correo es Cloudflare. El 13 dic 2026 dio el domicilio y el correo de privacidad, y aprobó el umbral de AQI 100. No publicar hasta llenar los campos `[[...]]` que quedan y que alguien con criterio legal lo revise. Este texto no es asesoría legal.
 > Versión del consentimiento guardada con cada suscripción: `alertas-v1-borrador`. Cuando se apruebe, cambiar a `alertas-v1` en `src/services/alertSubscriptionService.ts`.
 
 ## Responsable
-**Elier Loya Mata**, con domicilio para oír y recibir notificaciones en **[[DOMICILIO PARA NOTIFICACIONES]]**, Monterrey, Nuevo León, es responsable del tratamiento de los datos que se describen aquí. Contacto para privacidad: **[[CORREO DE PRIVACIDAD, p. ej. privacidad@elelier.com o mtyrespira@elelier.com]]**.
+**Elier Loya Mata**, con domicilio para oír y recibir notificaciones en **Ramón Corona 934, Monterrey, Nuevo León, México**, es responsable del tratamiento de los datos que se describen aquí. Contacto para privacidad: **privacidad@elelier.com**.
 
 ## Qué datos pedimos
 - Correo electrónico.
@@ -22,12 +22,12 @@ Enviarte el correo de confirmación y las alertas cuando la lectura disponible d
 - Al sistema interno de métricas (Core DB) solo llega un conteo anónimo de suscripciones por municipio, sin el correo.
 
 ## Cuánto tiempo los guardamos
-- Las solicitudes sin confirmar dejan de ser válidas a los 7 días. **[[¿Borrarlas a los N días?]]**
-- Después de una baja, guardamos **[[N]]** días el registro de que te diste de baja y luego lo borramos.
+- Las solicitudes sin confirmar dejan de ser válidas a los 7 días y se borran a los 30 días. _(Plazo propuesto, por confirmar con EL.)_
+- Después de una baja, guardamos 30 días el registro de que te diste de baja y luego lo borramos.
 
 ## Tus derechos y cómo darte de baja
 - **Baja en un clic** desde el enlace que viene en cada correo.
-- Para acceder, rectificar, cancelar u oponerte al uso de tus datos (derechos ARCO), o para revocar tu consentimiento, escribe a **[[CORREO DE PRIVACIDAD]]**. Respondemos en un máximo de 20 días hábiles, el plazo que fija la ley.
+- Para acceder, rectificar, cancelar u oponerte al uso de tus datos (derechos ARCO), o para revocar tu consentimiento, escribe a **privacidad@elelier.com**. Respondemos en un máximo de 20 días hábiles, el plazo que fija la ley.
 
 ## Límites del servicio
 Las lecturas llegan cada pocas horas y pueden retrasarse. Las alertas son informativas y **no sustituyen** los avisos oficiales ni los servicios de emergencia.
