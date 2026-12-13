@@ -4,7 +4,7 @@ import { getSupabaseClient } from './apiService';
 const ALERTS_SUBSCRIBE_ENABLED = import.meta.env.VITE_ALERTS_SUBSCRIBE_ENABLED === 'true';
 
 /** Versión del texto de consentimiento que se guarda con cada suscripción. */
-export const ALERTS_CONSENT_TEXT_VERSION = 'alertas-v1-borrador';
+export const ALERTS_CONSENT_TEXT_VERSION = 'alertas-v1';
 export const ALERTS_RPC_TIMEOUT_MS = 5000;
 
 export type AlertRpcReason =

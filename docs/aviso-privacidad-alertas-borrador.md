@@ -1,7 +1,7 @@
 # Aviso de privacidad para alertas por correo (BORRADOR)
 
-> Estado: **borrador sin aprobar** (issues #54 y #61). EL confirmó el 13 dic 2026 que él es el responsable y que el proveedor de correo es Cloudflare. El 13 dic 2026 dio el domicilio y el correo de privacidad, aprobó el umbral de AQI 100, fijó en 10 días el borrado de pendientes y bajas, y fijó la vigencia al 12 dic 2026. Ya no quedan campos por llenar. Falta que alguien con criterio legal lo revise antes de encender el formulario. Este texto no es asesoría legal.
-> Versión del consentimiento guardada con cada suscripción: `alertas-v1-borrador`. Cuando se apruebe, cambiar a `alertas-v1` en `src/services/alertSubscriptionService.ts`.
+> Estado: **aprobado por EL el 13 dic 2026** (issues #54 y #61). EL confirmó el 13 dic 2026 que él es el responsable y que el proveedor de correo es Cloudflare. El 13 dic 2026 dio el domicilio y el correo de privacidad, aprobó el umbral de AQI 100, fijó en 10 días el borrado de pendientes y bajas, y fijó la vigencia al 12 dic 2026. Ya no quedan campos por llenar. Falta que alguien con criterio legal lo revise antes de encender el formulario. Este texto no es asesoría legal.
+> Versión del consentimiento guardada con cada suscripción: `alertas-v1` (aprobada por EL el 13 dic 2026 al pedir encender el formulario).
 
 ## Responsable
 **Elier Loya Mata**, con domicilio para oír y recibir notificaciones en **Ramón Corona 934, Monterrey, Nuevo León, México**, es responsable del tratamiento de los datos que se describen aquí. Contacto para privacidad: **privacidad@elelier.com**.
