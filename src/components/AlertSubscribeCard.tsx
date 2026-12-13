@@ -78,10 +78,19 @@ export default function AlertSubscribeCard({ defaultCityId }: AlertSubscribeCard
   };
 
   return (
-    <section aria-labelledby="alertas-titulo" className="surface-card rounded-[1.35rem] p-4 sm:p-5">
+    <section
+      aria-labelledby="alertas-titulo"
+      className="surface-card surface-card--highlight rounded-[1.35rem] p-4 sm:p-5"
+    >
       <div className="flex items-start gap-3">
-        <IoNotificationsOutline aria-hidden="true" className="mt-1 h-6 w-6 shrink-0 text-[var(--mty-text)]" />
+        <span
+          aria-hidden="true"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--mty-accent)] text-[var(--mty-on-accent)]"
+        >
+          <IoNotificationsOutline className="h-5 w-5" />
+        </span>
         <div className="min-w-0">
+          <p className="text-xs font-bold uppercase tracking-wide text-[var(--mty-accent)]">Alertas gratis por correo</p>
           <h2 id="alertas-titulo" className="text-lg font-black text-[var(--mty-text)]">
             Avísame cuando el aire empeore
           </h2>
@@ -110,7 +119,7 @@ export default function AlertSubscribeCard({ defaultCityId }: AlertSubscribeCard
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               maxLength={254}
-              className="w-full rounded-xl border border-[var(--mty-border)] bg-transparent p-2 text-sm text-[var(--mty-text)] focus:outline-none focus:ring-2 focus:ring-[var(--mty-focus)]"
+              className="w-full rounded-xl border border-[var(--mty-border)] bg-[var(--mty-surface)] p-2 text-sm text-[var(--mty-text)] focus:outline-none focus:ring-2 focus:ring-[var(--mty-focus)]"
             />
           </div>
           <div>
@@ -124,7 +133,7 @@ export default function AlertSubscribeCard({ defaultCityId }: AlertSubscribeCard
                 setCityId(Number(event.target.value));
                 setCityTouched(true);
               }}
-              className="w-full rounded-xl border border-[var(--mty-border)] bg-transparent p-2 text-sm text-[var(--mty-text)] focus:outline-none focus:ring-2 focus:ring-[var(--mty-focus)]"
+              className="w-full rounded-xl border border-[var(--mty-border)] bg-[var(--mty-surface)] p-2 text-sm text-[var(--mty-text)] focus:outline-none focus:ring-2 focus:ring-[var(--mty-focus)]"
             >
               {MONTERREY_LOCATIONS_WITH_COORDS.map((city) => (
                 <option key={city.city_id} value={city.city_id}>{city.name}</option>
@@ -155,7 +164,7 @@ export default function AlertSubscribeCard({ defaultCityId }: AlertSubscribeCard
             <button
               type="submit"
               disabled={!canSubmit}
-              className="rounded-full bg-[var(--mty-accent-soft)] px-4 py-2 text-sm font-semibold text-[var(--mty-text)] focus:outline-none focus:ring-2 focus:ring-[var(--mty-focus)] disabled:opacity-50"
+              className="inline-flex items-center justify-center rounded-full bg-[var(--mty-accent)] px-5 py-2 text-sm font-semibold text-[var(--mty-on-accent)] transition hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-[var(--mty-focus)] disabled:opacity-50"
             >
               {state === 'sending' ? 'Enviando…' : 'Quiero recibir alertas'}
             </button>
