@@ -67,7 +67,7 @@ const alertsGroup: PrivacyGroup = {
     'Las alertas empiezan solo después de que confirmes desde el correo que te enviamos (doble confirmación). Si no confirmas en 7 días, la solicitud deja de ser válida.',
     'Cada correo trae un enlace para darte de baja en un clic. Al darte de baja dejamos de escribirte de inmediato.',
     'Tu correo se guarda en la base de datos de MonterreyRespira y no se comparte. Al sistema de métricas del proyecto solo llega un conteo anónimo de suscripciones por municipio.',
-    'Los correos se envían mediante un proveedor de correo electrónico que actúa por cuenta de MonterreyRespira.',
+    'Los correos se envían con Cloudflare Email Sending, que actúa por cuenta de MonterreyRespira.',
   ],
 };
 
