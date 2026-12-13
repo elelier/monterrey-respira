@@ -64,8 +64,8 @@ const alertsGroup: PrivacyGroup = {
   title: 'Alertas por correo (opcional)',
   items: [
     'Si te suscribes, guardamos tu correo, el municipio que elegiste, la fecha y la versión del texto que aceptaste. Solo los usamos para enviarte alertas de calidad del aire y el correo de confirmación.',
-    'Las alertas empiezan solo después de que confirmes desde el correo que te enviamos (doble confirmación). Si no confirmas en 7 días, la solicitud deja de ser válida.',
-    'Cada correo trae un enlace para darte de baja en un clic. Al darte de baja dejamos de escribirte de inmediato.',
+    'Las alertas empiezan solo después de que confirmes desde el correo que te enviamos (doble confirmación). Si no confirmas en 7 días, la solicitud deja de ser válida, y a los 10 días la borramos.',
+    'Cada correo trae un enlace para darte de baja en un clic. Al darte de baja dejamos de escribirte de inmediato y borramos tu registro a los 10 días.',
     'Tu correo se guarda en la base de datos de MonterreyRespira y no se comparte. Al sistema de métricas del proyecto solo llega un conteo anónimo de suscripciones por municipio.',
     'Los correos se envían con Cloudflare Email Sending, que actúa por cuenta de MonterreyRespira.',
   ],

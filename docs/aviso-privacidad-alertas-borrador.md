@@ -1,6 +1,6 @@
 # Aviso de privacidad para alertas por correo (BORRADOR)
 
-> Estado: **borrador sin aprobar** (issues #54 y #61). EL confirmó el 13 dic 2026 que él es el responsable y que el proveedor de correo es Cloudflare. El 13 dic 2026 dio el domicilio y el correo de privacidad, y aprobó el umbral de AQI 100. No publicar hasta llenar los campos `[[...]]` que quedan y que alguien con criterio legal lo revise. Este texto no es asesoría legal.
+> Estado: **borrador sin aprobar** (issues #54 y #61). EL confirmó el 13 dic 2026 que él es el responsable y que el proveedor de correo es Cloudflare. El 13 dic 2026 dio el domicilio y el correo de privacidad, aprobó el umbral de AQI 100 y fijó en 10 días el borrado de pendientes y bajas. No publicar hasta llenar los campos `[[...]]` que quedan y que alguien con criterio legal lo revise. Este texto no es asesoría legal.
 > Versión del consentimiento guardada con cada suscripción: `alertas-v1-borrador`. Cuando se apruebe, cambiar a `alertas-v1` en `src/services/alertSubscriptionService.ts`.
 
 ## Responsable
@@ -22,8 +22,8 @@ Enviarte el correo de confirmación y las alertas cuando la lectura disponible d
 - Al sistema interno de métricas (Core DB) solo llega un conteo anónimo de suscripciones por municipio, sin el correo.
 
 ## Cuánto tiempo los guardamos
-- Las solicitudes sin confirmar dejan de ser válidas a los 7 días y se borran a los 30 días. _(Plazo propuesto, por confirmar con EL.)_
-- Después de una baja, guardamos 30 días el registro de que te diste de baja y luego lo borramos.
+- Las solicitudes sin confirmar dejan de ser válidas a los 7 días y se borran a los 10 días.
+- Después de una baja, guardamos 10 días el registro de que te diste de baja y luego lo borramos.
 
 ## Tus derechos y cómo darte de baja
 - **Baja en un clic** desde el enlace que viene en cada correo.
