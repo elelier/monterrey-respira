@@ -1,6 +1,6 @@
 # Aviso de privacidad para alertas por correo (BORRADOR)
 
-> Estado: **borrador sin aprobar** (issues #54 y #61). EL confirmó el 13 dic 2026 que él es el responsable y que el proveedor de correo es Cloudflare. El 13 dic 2026 dio el domicilio y el correo de privacidad, aprobó el umbral de AQI 100 y fijó en 10 días el borrado de pendientes y bajas. No publicar hasta llenar los campos `[[...]]` que quedan y que alguien con criterio legal lo revise. Este texto no es asesoría legal.
+> Estado: **borrador sin aprobar** (issues #54 y #61). EL confirmó el 13 dic 2026 que él es el responsable y que el proveedor de correo es Cloudflare. El 13 dic 2026 dio el domicilio y el correo de privacidad, aprobó el umbral de AQI 100, fijó en 10 días el borrado de pendientes y bajas, y fijó la vigencia al 12 dic 2026. Ya no quedan campos por llenar. Falta que alguien con criterio legal lo revise antes de encender el formulario. Este texto no es asesoría legal.
 > Versión del consentimiento guardada con cada suscripción: `alertas-v1-borrador`. Cuando se apruebe, cambiar a `alertas-v1` en `src/services/alertSubscriptionService.ts`.
 
 ## Responsable
@@ -33,4 +33,4 @@ Enviarte el correo de confirmación y las alertas cuando la lectura disponible d
 Las lecturas llegan cada pocas horas y pueden retrasarse. Las alertas son informativas y **no sustituyen** los avisos oficiales ni los servicios de emergencia.
 
 ## Cambios a este aviso
-Publicaremos cualquier cambio en `/politica-de-privacidad` con su fecha. Vigente desde **[[FECHA]]**.
+Publicaremos cualquier cambio en `/politica-de-privacidad` con su fecha. Vigente desde el **12 de diciembre de 2026**.
