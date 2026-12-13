@@ -1,7 +1,9 @@
 import Layout from '../components/Layout';
 import { Callout, PageMasthead, Section, SurfaceCard } from '../components/ui/VisualPrimitives';
+import { isAlertsSubscribeEnabled } from '../services/alertSubscriptionService';
 
 interface PrivacyGroup {
+  id?: string;
   title: string;
   items: string[];
 }
@@ -55,10 +57,36 @@ const groups: PrivacyGroup[] = [
   },
 ];
 
+// Solo se muestra cuando el formulario de alertas está activo (VITE_ALERTS_SUBSCRIBE_ENABLED).
+// Borrador: falta la aprobación del responsable y del texto legal (issue #54).
+const alertsGroup: PrivacyGroup = {
+  id: 'alertas',
+  title: 'Alertas por correo (opcional)',
+  items: [
+    'Si te suscribes, guardamos tu correo, el municipio que elegiste, la fecha y la versión del texto que aceptaste. Solo los usamos para enviarte alertas de calidad del aire y el correo de confirmación.',
+    'Las alertas empiezan solo después de que confirmes desde el correo que te enviamos (doble confirmación). Si no confirmas en 7 días, la solicitud deja de ser válida, y a los 10 días la borramos.',
+    'Cada correo trae un enlace para darte de baja en un clic. Al darte de baja dejamos de escribirte de inmediato y borramos tu registro a los 10 días.',
+    'Tu correo se guarda en la base de datos de MonterreyRespira y no se comparte. Al sistema de métricas del proyecto solo llega un conteo anónimo de suscripciones por municipio.',
+    'Los correos se envían con Cloudflare Email Sending, que actúa por cuenta de MonterreyRespira.',
+  ],
+};
+
+function getPrivacyGroups(): PrivacyGroup[] {
+  if (!isAlertsSubscribeEnabled()) {
+    return groups;
+  }
+
+  return groups.map((group) => (
+    group.title.startsWith('5.')
+      ? { ...group, items: ['La interfaz pública no pide nombre, teléfono, dirección ni cuenta de usuario. Solo pide correo si decides suscribirte a las alertas (ver abajo).'] }
+      : group
+  )).concat(alertsGroup);
+}
+
 function PrivacyGroupCard({ group }: { group: PrivacyGroup }) {
   return (
     <SurfaceCard className="p-5">
-      <h3 className="mb-3 text-base font-bold text-[var(--mty-text)]">{group.title}</h3>
+      <h3 id={group.id} className="mb-3 text-base font-bold text-[var(--mty-text)]">{group.title}</h3>
       <ul className="list-disc space-y-1 pl-5 text-sm leading-6 text-[var(--mty-muted-text)]">
         {group.items.map((item) => <li key={item}>{item}</li>)}
       </ul>
@@ -83,7 +111,7 @@ export default function PrivacyPolicy() {
         <Section ariaLabel="Comportamientos de privacidad">
           <div className="section-header"><h2 className="section-header__title">Comportamientos descritos</h2></div>
           <div className="grid gap-4 md:grid-cols-2">
-            {groups.map((group) => <PrivacyGroupCard key={group.title} group={group} />)}
+            {getPrivacyGroups().map((group) => <PrivacyGroupCard key={group.title} group={group} />)}
           </div>
         </Section>
 

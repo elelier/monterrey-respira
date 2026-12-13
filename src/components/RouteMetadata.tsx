@@ -49,6 +49,18 @@ const routeMetadata: Record<string, RouteMetadataConfig> = {
     path: '/lab/aqi-home-v2',
     noindex: true,
   },
+  '/alertas/confirmar': {
+    title: 'Confirma tus alertas | MonterreyRespira',
+    description: 'Confirma tu suscripción a alertas de calidad del aire de MonterreyRespira.',
+    path: '/alertas/confirmar',
+    noindex: true,
+  },
+  '/alertas/baja': {
+    title: 'Baja de alertas | MonterreyRespira',
+    description: 'Date de baja de las alertas de calidad del aire de MonterreyRespira.',
+    path: '/alertas/baja',
+    noindex: true,
+  },
 };
 
 function normalizePathname(pathname: string) {

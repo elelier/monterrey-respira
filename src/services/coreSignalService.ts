@@ -237,3 +237,41 @@ export async function submitFeedbackSignal(input: FeedbackSignalInput): Promise<
 
   return submitCoreSignal(buildFeedbackSignalPayload(input));
 }
+
+const WAITLIST_SIGNAL_KIND = 'waitlist';
+
+export interface AlertWaitlistSignalInput {
+  cityId: number;
+  citySlug: string;
+  route: string;
+}
+
+/**
+ * Señal `waitlist` para alertas por correo (#61). Sin `person`: el correo se
+ * queda solo en la base de MtyRespira; a Core DB solo llega el conteo.
+ */
+export function buildAlertWaitlistSignalPayload({ cityId, citySlug, route }: AlertWaitlistSignalInput) {
+  const data = addBrowserContext({
+    subtype: 'air_quality_alerts',
+    channel: 'email',
+    consent: 'explicit',
+    city_id: cityId,
+    city_slug: citySlug,
+  });
+
+  return {
+    space_key: CORE_SPACE_KEY,
+    app_key: CORE_APP_KEY,
+    kind: WAITLIST_SIGNAL_KIND,
+    title: 'Suscripción a alertas de calidad del aire',
+    summary: 'Persona pidió alertas por correo (pendiente de confirmar).',
+    priority: 'low',
+    route,
+    action_label: 'Recibir alertas',
+    data,
+  };
+}
+
+export function submitAlertWaitlistSignal(input: AlertWaitlistSignalInput) {
+  return submitCoreSignal(buildAlertWaitlistSignalPayload(input));
+}
