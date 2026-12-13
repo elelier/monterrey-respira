@@ -19,6 +19,7 @@ body {
   --mty-muted-text: #64756d;
   --mty-accent: #2f6f62;
   --mty-accent-soft: #dcebe3;
+  --mty-on-accent: #ffffff;
   --mty-focus: #b86b35;
   --mty-disabled: #a8b2ad;
   --mty-shadow: rgba(31, 48, 44, 0.12);
@@ -58,6 +59,7 @@ body {
   --mty-muted-text: #b6c3bb;
   --mty-accent: #8bc8a7;
   --mty-accent-soft: #28493c;
+  --mty-on-accent: #10201b;
   --mty-focus: #f0a76d;
   --mty-disabled: #6f7d75;
   --mty-shadow: rgba(0, 0, 0, 0.32);

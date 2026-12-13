@@ -85,7 +85,7 @@ export default function AlertSubscribeCard({ defaultCityId }: AlertSubscribeCard
       <div className="flex items-start gap-3">
         <span
           aria-hidden="true"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--mty-accent)] text-white"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--mty-accent)] text-[var(--mty-on-accent)]"
         >
           <IoNotificationsOutline className="h-5 w-5" />
         </span>
@@ -164,7 +164,7 @@ export default function AlertSubscribeCard({ defaultCityId }: AlertSubscribeCard
             <button
               type="submit"
               disabled={!canSubmit}
-              className="inline-flex items-center justify-center rounded-full bg-[var(--mty-accent)] px-5 py-2 text-sm font-semibold text-white transition hover:bg-[var(--mty-focus)] focus:outline-none focus:ring-2 focus:ring-[var(--mty-focus)] disabled:opacity-50"
+              className="inline-flex items-center justify-center rounded-full bg-[var(--mty-accent)] px-5 py-2 text-sm font-semibold text-[var(--mty-on-accent)] transition hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-[var(--mty-focus)] disabled:opacity-50"
             >
               {state === 'sending' ? 'Enviando…' : 'Quiero recibir alertas'}
             </button>
