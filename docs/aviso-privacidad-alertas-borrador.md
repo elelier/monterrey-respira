@@ -1,6 +1,6 @@
 # Aviso de privacidad para alertas por correo (BORRADOR)
 
-> Estado: **aprobado por EL el 13 dic 2026** (issues #54 y #61). EL confirmó el 13 dic 2026 que él es el responsable y que el proveedor de correo es Cloudflare. El 13 dic 2026 dio el domicilio y el correo de privacidad, aprobó el umbral de AQI 100, fijó en 10 días el borrado de pendientes y bajas, y fijó la vigencia al 12 dic 2026. Ya no quedan campos por llenar. Falta que alguien con criterio legal lo revise antes de encender el formulario. Este texto no es asesoría legal.
+> Estado: **aprobado por EL el 13 dic 2026** (issues #54 y #61). EL confirmó el 13 dic 2026 que él es el responsable y que el proveedor de correo es Cloudflare. El 26 dic 2026 el proveedor de correo cambió a Resend, porque Cloudflare cobra por enviar a cualquier destinatario. El 13 dic 2026 dio el domicilio y el correo de privacidad, aprobó el umbral de AQI 100, fijó en 10 días el borrado de pendientes y bajas, y fijó la vigencia al 12 dic 2026. Ya no quedan campos por llenar. Falta que alguien con criterio legal lo revise antes de encender el formulario. Este texto no es asesoría legal.
 > Versión del consentimiento guardada con cada suscripción: `alertas-v1` (aprobada por EL el 13 dic 2026 al pedir encender el formulario).
 
 ## Responsable
@@ -17,7 +17,8 @@ No pedimos datos sensibles, nombre, teléfono ni ubicación exacta.
 Enviarte el correo de confirmación y las alertas cuando la lectura disponible de calidad del aire de tu municipio supere el umbral. No los usamos para publicidad ni los vendemos.
 
 ## Con quién los compartimos
-- **Cloudflare, Inc.** (Cloudflare Email Sending), que envía los correos por cuenta nuestra (encargado). También aloja el sitio.
+- **Resend, Inc.**, que envía los correos por cuenta nuestra (encargado). Procesa tu correo en Estados Unidos solo para entregarlos.
+- Cloudflare, Inc., que aloja el sitio (encargado).
 - Supabase, donde se aloja la base de datos (encargado).
 - Al sistema interno de métricas (Core DB) solo llega un conteo anónimo de suscripciones por municipio, sin el correo.
 
@@ -33,4 +34,4 @@ Enviarte el correo de confirmación y las alertas cuando la lectura disponible d
 Las lecturas llegan cada pocas horas y pueden retrasarse. Las alertas son informativas y **no sustituyen** los avisos oficiales ni los servicios de emergencia.
 
 ## Cambios a este aviso
-Publicaremos cualquier cambio en `/politica-de-privacidad` con su fecha. Vigente desde el **12 de diciembre de 2026**.
+Publicaremos cualquier cambio en `/politica-de-privacidad` con su fecha. Vigente desde el **12 de diciembre de 2026**. Última actualización: **26 de diciembre de 2026** (proveedor de correo).
