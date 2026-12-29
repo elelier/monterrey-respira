@@ -97,3 +97,23 @@ describe('AlertSubscribeCard city sync', () => {
     expect(screen.getByLabelText('Municipio')).toHaveValue('12');
   });
 });
+
+describe('AlertSubscribeCard anchor', () => {
+  it('scrolls to itself when it mounts after the anchor navigation', () => {
+    enabled = true;
+    const scrollIntoView = vi.fn();
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scrollIntoView;
+    try {
+      window.history.replaceState(null, '', '/');
+      renderCard().unmount();
+      expect(scrollIntoView).not.toHaveBeenCalled();
+      window.history.replaceState(null, '', '/#alertas-titulo');
+      renderCard();
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    } finally {
+      Element.prototype.scrollIntoView = original;
+      window.history.replaceState(null, '', '/');
+    }
+  });
+});

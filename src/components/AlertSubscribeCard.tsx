@@ -30,6 +30,7 @@ const ERROR_MESSAGES: Partial<Record<AlertRpcReason, string>> = {
   rate_limited: 'Recibimos muchas solicitudes. Intenta de nuevo en una hora.',
 };
 
+const TITLE_ID = 'alertas-titulo';
 const GENERIC_ERROR = 'No pudimos registrar tu solicitud ahora. Intenta más tarde.';
 
 export default function AlertSubscribeCard({ defaultCityId }: AlertSubscribeCardProps) {
@@ -65,6 +66,14 @@ export default function AlertSubscribeCard({ defaultCityId }: AlertSubscribeCard
       emailRef.current?.focus();
     }
   }, [state]);
+
+  // Al llegar con #alertas-titulo, el tablero puede seguir cargando y App busca el
+  // ancla una sola vez; por eso la tarjeta se desplaza sola cuando aparece.
+  useEffect(() => {
+    if (window.location.hash === `#${TITLE_ID}`) {
+      document.getElementById(TITLE_ID)?.scrollIntoView({ block: 'start' });
+    }
+  }, []);
 
   if (!isAlertsSubscribeEnabled()) {
     return null;
@@ -107,7 +116,7 @@ export default function AlertSubscribeCard({ defaultCityId }: AlertSubscribeCard
 
   return (
     <section
-      aria-labelledby="alertas-titulo"
+      aria-labelledby={TITLE_ID}
       className="surface-card surface-card--highlight rounded-[1.35rem] p-4 sm:p-5"
     >
       <div className="flex items-start gap-3">
@@ -119,7 +128,7 @@ export default function AlertSubscribeCard({ defaultCityId }: AlertSubscribeCard
         </span>
         <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-wide text-[var(--mty-accent)]">Alertas gratis por correo</p>
-          <h2 id="alertas-titulo" className="scroll-mt-24 text-lg font-black text-[var(--mty-text)]">
+          <h2 id={TITLE_ID} className="scroll-mt-24 text-lg font-black text-[var(--mty-text)]">
             Avísame cuando el aire empeore
           </h2>
           <p className="mt-1 text-sm text-[var(--mty-muted-text)]">
