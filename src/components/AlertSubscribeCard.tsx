@@ -9,6 +9,7 @@ import {
   subscribeToAlerts,
 } from '../services/alertSubscriptionService';
 import { submitAlertWaitlistSignal } from '../services/coreSignalService';
+import { getCityDisplayName } from '../utils/cityDisplayName';
 import { getCitySlug } from '../utils/cityRoutingUtils';
 
 interface AlertSubscribeCardProps {
@@ -85,7 +86,7 @@ export default function AlertSubscribeCard({ defaultCityId }: AlertSubscribeCard
     }
 
     const city = MONTERREY_LOCATIONS_WITH_COORDS.find((item) => item.city_id === cityId);
-    setSubmitted({ email: email.trim(), cityName: city?.name ?? 'tu municipio' });
+    setSubmitted({ email: email.trim(), cityName: city ? getCityDisplayName(city.name) : 'tu municipio' });
     setState('done');
     setConsent(false);
 
@@ -118,7 +119,7 @@ export default function AlertSubscribeCard({ defaultCityId }: AlertSubscribeCard
         </span>
         <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-wide text-[var(--mty-accent)]">Alertas gratis por correo</p>
-          <h2 id="alertas-titulo" className="text-lg font-black text-[var(--mty-text)]">
+          <h2 id="alertas-titulo" className="scroll-mt-24 text-lg font-black text-[var(--mty-text)]">
             Avísame cuando el aire empeore
           </h2>
           <p className="mt-1 text-sm text-[var(--mty-muted-text)]">
@@ -159,7 +160,8 @@ export default function AlertSubscribeCard({ defaultCityId }: AlertSubscribeCard
               spam o promociones.
             </li>
             <li>
-              <strong>Abre el enlace y confirma.</strong> Tus alertas empiezan en ese momento.
+              <strong>Pulsa «Confirmar mi correo»</strong> y, en la página que se abre, «Activar mis alertas». Empiezan en
+              ese momento.
             </li>
           </ol>
 
@@ -208,7 +210,7 @@ export default function AlertSubscribeCard({ defaultCityId }: AlertSubscribeCard
               className="w-full rounded-xl border border-[var(--mty-border)] bg-[var(--mty-surface)] p-2 text-sm text-[var(--mty-text)] focus:outline-none focus:ring-2 focus:ring-[var(--mty-focus)]"
             >
               {MONTERREY_LOCATIONS_WITH_COORDS.map((city) => (
-                <option key={city.city_id} value={city.city_id}>{city.name}</option>
+                <option key={city.city_id} value={city.city_id}>{getCityDisplayName(city.name)}</option>
               ))}
             </select>
           </div>

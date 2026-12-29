@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { IoAlertCircleOutline, IoCheckmarkCircleOutline, IoNotificationsOutline } from 'react-icons/io5';
 import Layout from '../components/Layout';
-import { PageMasthead, SurfaceCard } from '../components/ui/VisualPrimitives';
+import { SurfaceCard } from '../components/ui/VisualPrimitives';
 import {
   AlertRpcResult,
   confirmAlerts,
   isValidAlertToken,
   unsubscribeFromAlerts,
 } from '../services/alertSubscriptionService';
+import { getCityDisplayName } from '../utils/cityDisplayName';
+import { slugifyCityName } from '../utils/cityRoutingUtils';
 
 type Mode = 'confirm' | 'unsubscribe';
 type ViewState = 'ready' | 'working' | 'done' | 'error';
@@ -16,29 +19,68 @@ interface AlertTokenPageProps {
   mode: Mode;
 }
 
-function describeResult(mode: Mode, result: AlertRpcResult): string {
-  const city = result.cityName ? ` para ${result.cityName}` : '';
+interface ResultView {
+  title: string;
+  message: string;
+  /** Municipio confirmado, para enlazar a su lectura. */
+  citySlug?: string;
+  active?: boolean;
+  canRetry?: boolean;
+  canSubscribe?: boolean;
+}
+
+const INVALID_LINK: ResultView = {
+  title: 'Este enlace no es válido',
+  message: 'Vuelve al correo y pulsa el botón otra vez. Si copiaste el enlace, revisa que esté completo.',
+};
+
+function describeResult(mode: Mode, result: AlertRpcResult): ResultView {
+  const city = result.cityName ? getCityDisplayName(result.cityName) : null;
 
   if (result.ok) {
     if (mode === 'unsubscribe') {
-      return `Listo, ya no te enviaremos alertas${city}.`;
+      return {
+        title: 'Te diste de baja',
+        message: `Listo, ya no te enviaremos alertas${city ? ` de ${city}` : ''}.`,
+        canSubscribe: true,
+      };
     }
-    return result.status === 'already_active'
-      ? `Tus alertas${city} ya estaban activas.`
-      : `¡Confirmado! Te avisaremos cuando el aire empeore${city}.`;
+    return {
+      title: result.status === 'already_active' ? 'Tus alertas ya estaban activas' : 'Tus alertas están activas',
+      message: `Te avisaremos por correo cuando el aire${city ? ` en ${city}` : ''} empeore. No tienes que hacer nada más.`,
+      citySlug: result.cityName ? slugifyCityName(result.cityName) : undefined,
+      active: true,
+    };
   }
 
   switch (result.reason) {
     case 'expired':
-      return 'Este enlace caducó. Vuelve a suscribirte desde la página principal.';
+      return {
+        title: 'Este enlace caducó',
+        message: 'Los enlaces duran 7 días. Suscríbete otra vez y te enviaremos uno nuevo.',
+        canSubscribe: true,
+      };
     case 'unsubscribed':
-      return 'Te diste de baja antes. Si quieres volver, suscríbete desde la página principal.';
+      return {
+        title: 'Te habías dado de baja',
+        message: 'Este enlace ya no activa las alertas. Si quieres volver, suscríbete otra vez.',
+        canSubscribe: true,
+      };
     case 'invalid_token':
-      return 'Este enlace no es válido. Revisa que lo hayas copiado completo.';
+      return INVALID_LINK;
     default:
-      return 'No pudimos completar la acción ahora. Intenta de nuevo en unos minutos.';
+      return {
+        title: mode === 'confirm' ? 'No pudimos activar tus alertas' : 'No pudimos darte de baja',
+        message: 'Hubo un problema de conexión. Intenta de nuevo en unos minutos.',
+        canRetry: result.reason === 'network_error' || result.reason === 'timeout',
+      };
   }
 }
+
+const PRIMARY_ACTION =
+  'inline-flex items-center justify-center rounded-full bg-[var(--mty-accent)] px-6 py-3 text-center text-base font-semibold !text-[var(--mty-on-accent)] transition hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-[var(--mty-focus)] focus:ring-offset-2 disabled:opacity-60';
+const SECONDARY_ACTION =
+  'rounded text-sm font-semibold text-[var(--mty-accent)] underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-[var(--mty-focus)]';
 
 export default function AlertTokenPage({ mode }: AlertTokenPageProps) {
   const [searchParams] = useSearchParams();
@@ -47,10 +89,8 @@ export default function AlertTokenPage({ mode }: AlertTokenPageProps) {
   const [token] = useState(() => searchParams.get('token'));
   const tokenIsValid = isValidAlertToken(token);
   const [state, setState] = useState<ViewState>(tokenIsValid ? 'ready' : 'error');
-  const [canRetry, setCanRetry] = useState(false);
-  const [message, setMessage] = useState(
-    tokenIsValid ? '' : 'Este enlace no es válido. Revisa que lo hayas copiado completo.',
-  );
+  const [result, setResult] = useState<ResultView>(INVALID_LINK);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const autoRan = useRef(false);
 
   // Quita el token de la barra de direcciones en cuanto lo leemos, para que no
@@ -64,10 +104,11 @@ export default function AlertTokenPage({ mode }: AlertTokenPageProps) {
   const run = async () => {
     if (!tokenIsValid) return;
     setState('working');
-    const result = mode === 'confirm' ? await confirmAlerts(token) : await unsubscribeFromAlerts(token);
-    setMessage(describeResult(mode, result));
-    setCanRetry(!result.ok && (result.reason === 'network_error' || result.reason === 'timeout'));
-    setState(result.ok ? 'done' : 'error');
+    const response = mode === 'confirm' ? await confirmAlerts(token) : await unsubscribeFromAlerts(token);
+    setResult(describeResult(mode, response));
+    setState(response.ok ? 'done' : 'error');
+    // El botón que tenía el foco desaparece; el título ya cuenta el resultado.
+    window.requestAnimationFrame(() => titleRef.current?.focus());
   };
 
   // La baja es de un clic: ocurre al abrir el enlace del correo.
@@ -80,45 +121,85 @@ export default function AlertTokenPage({ mode }: AlertTokenPageProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, tokenIsValid]);
 
-  const title = mode === 'confirm' ? 'Confirma tus alertas' : 'Darte de baja de las alertas';
+  const finished = state === 'done' || state === 'error';
+  const pendingTitle = mode === 'confirm' ? 'Último paso: activa tus alertas' : 'Dándote de baja…';
+  const Icon = state === 'done' ? IoCheckmarkCircleOutline : state === 'error' ? IoAlertCircleOutline : IoNotificationsOutline;
 
   return (
     <Layout>
-      <PageMasthead eyebrow="Alertas por correo" title={title} />
-      <SurfaceCard className="mx-auto max-w-xl p-5">
-        {state === 'ready' && mode === 'confirm' && (
-          <div className="space-y-3">
-            <p className="text-sm text-[var(--mty-text)]">
-              Pulsa el botón para activar las alertas de calidad del aire en tu correo.
+      <SurfaceCard as="section" className="mx-auto mt-4 max-w-2xl p-6 sm:mt-10 sm:p-10">
+        <span
+          aria-hidden="true"
+          className={`flex h-14 w-14 items-center justify-center rounded-full ${
+            state === 'error'
+              ? 'bg-[var(--mty-surface-muted)] text-[var(--mty-text)]'
+              : 'bg-[var(--mty-accent)] text-[var(--mty-on-accent)]'
+          }`}
+        >
+          <Icon className="h-8 w-8" />
+        </span>
+        <p className="mt-5 text-xs font-bold uppercase tracking-wide text-[var(--mty-accent)]">Alertas por correo</p>
+        <h1
+          ref={titleRef}
+          tabIndex={-1}
+          className="mt-1 text-2xl font-black leading-tight text-[var(--mty-text)] focus:outline-none sm:text-4xl"
+        >
+          {finished ? result.title : pendingTitle}
+        </h1>
+
+        {!finished && mode === 'confirm' && (
+          <>
+            <p className="mt-3 text-base text-[var(--mty-text)]">
+              Pulsa el botón y empezaremos a avisarte cuando el aire de tu municipio empeore.
             </p>
             <button
               type="button"
               onClick={() => void run()}
-              className="rounded-full bg-[var(--mty-accent-soft)] px-4 py-2 text-sm font-semibold text-[var(--mty-text)] focus:outline-none focus:ring-2 focus:ring-[var(--mty-focus)]"
+              disabled={state === 'working'}
+              className={`${PRIMARY_ACTION} mt-6 w-full sm:w-auto`}
             >
-              Confirmar mis alertas
+              {state === 'working' ? 'Activando…' : 'Activar mis alertas'}
             </button>
-          </div>
+          </>
         )}
-        {(state === 'working' || (state === 'ready' && mode === 'unsubscribe')) && (
-          <p role="status" className="text-sm text-[var(--mty-text)]">Un momento…</p>
+        {!finished && mode === 'unsubscribe' && (
+          <p role="status" className="mt-3 text-base text-[var(--mty-text)]">Un momento…</p>
         )}
-        {(state === 'done' || state === 'error') && (
-          <div className="space-y-3">
-            <p role={state === 'error' ? 'alert' : 'status'} className="text-sm font-semibold text-[var(--mty-text)]">
-              {message}
+
+        {finished && (
+          <>
+            <p role={state === 'error' ? 'alert' : 'status'} className="mt-3 text-base text-[var(--mty-text)]">
+              {result.message}
             </p>
-            {canRetry && (
-              <button
-                type="button"
-                onClick={() => void run()}
-                className="mr-4 rounded-full bg-[var(--mty-accent-soft)] px-4 py-2 text-sm font-semibold text-[var(--mty-text)] focus:outline-none focus:ring-2 focus:ring-[var(--mty-focus)]"
-              >
-                Intentar de nuevo
-              </button>
+
+            {result.active && (
+              <ul className="mt-5 list-disc space-y-2 border-t border-[var(--mty-border)] pl-5 pt-5 text-sm text-[var(--mty-muted-text)]">
+                <li>Te escribimos si la lectura pasa a «dañina para grupos sensibles» o peor.</li>
+                <li>Si el aire sigue mal, dejamos pasar varias horas antes de volver a escribirte.</li>
+                <li>Puedes darte de baja en un clic desde cualquier correo.</li>
+              </ul>
             )}
-            <Link to="/" className="text-sm underline">Volver a MonterreyRespira</Link>
-          </div>
+
+            <div className="mt-6 flex flex-col items-stretch gap-4 sm:flex-row sm:flex-wrap sm:items-center">
+              {result.canRetry && (
+                <button type="button" onClick={() => void run()} className={PRIMARY_ACTION}>Intentar de nuevo</button>
+              )}
+              {result.active && (
+                // Enlace normal a propósito: el tablero lee ?city= solo al cargar la página.
+                <a href={result.citySlug ? `/?city=${result.citySlug}` : '/'} className={PRIMARY_ACTION}>
+                  Ver cómo está el aire ahora
+                </a>
+              )}
+              {result.canSubscribe && (
+                <Link to="/#alertas-titulo" className={mode === 'confirm' ? PRIMARY_ACTION : SECONDARY_ACTION}>
+                  Suscribirme otra vez
+                </Link>
+              )}
+              {!result.active && (
+                <Link to="/" className={SECONDARY_ACTION}>Ir al inicio</Link>
+              )}
+            </div>
+          </>
         )}
       </SurfaceCard>
     </Layout>

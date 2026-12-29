@@ -50,12 +50,12 @@ describe('AlertSubscribeCard', () => {
     fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.click(screen.getByRole('button', { name: 'Quiero recibir alertas' }));
 
-    const heading = await screen.findByRole('heading', { name: 'Recibimos tu solicitud para San Pedro Garza Garcia' });
+    const heading = await screen.findByRole('heading', { name: 'Recibimos tu solicitud para San Pedro Garza García' });
     expect(heading).toHaveFocus();
     expect(screen.getByText('el@example.com')).toBeInTheDocument();
     expect(screen.getByText(/puede tardar varias horas/)).toBeInTheDocument();
     expect(screen.getByText(/revisa\s+spam/)).toBeInTheDocument();
-    expect(screen.getByText(/¿Ya te habías inscrito en San Pedro Garza Garcia\?/)).toBeInTheDocument();
+    expect(screen.getByText(/¿Ya te habías inscrito en San Pedro Garza García\?/)).toBeInTheDocument();
     expect(subscribeToAlerts).toHaveBeenCalledWith('el@example.com', 12, true);
     expect(submitAlertWaitlistSignal).toHaveBeenCalledWith(expect.objectContaining({ cityId: 12, citySlug: 'san-pedro-garza-garcia' }));
     expect(JSON.stringify(submitAlertWaitlistSignal.mock.calls)).not.toContain('el@example.com');
