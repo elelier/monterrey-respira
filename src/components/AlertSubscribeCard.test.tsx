@@ -50,10 +50,29 @@ describe('AlertSubscribeCard', () => {
     fireEvent.click(screen.getByRole('checkbox'));
     fireEvent.click(screen.getByRole('button', { name: 'Quiero recibir alertas' }));
 
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('correo para confirmar'));
+    const heading = await screen.findByRole('heading', { name: 'Recibimos tu solicitud para San Pedro Garza Garcia' });
+    expect(heading).toHaveFocus();
+    expect(screen.getByText('el@example.com')).toBeInTheDocument();
+    expect(screen.getByText(/puede tardar varias horas/)).toBeInTheDocument();
+    expect(screen.getByText(/revisa\s+spam/)).toBeInTheDocument();
+    expect(screen.getByText(/¿Ya te habías inscrito en San Pedro Garza Garcia\?/)).toBeInTheDocument();
     expect(subscribeToAlerts).toHaveBeenCalledWith('el@example.com', 12, true);
     expect(submitAlertWaitlistSignal).toHaveBeenCalledWith(expect.objectContaining({ cityId: 12, citySlug: 'san-pedro-garza-garcia' }));
     expect(JSON.stringify(submitAlertWaitlistSignal.mock.calls)).not.toContain('el@example.com');
+  });
+
+  it('returns to the form keeping the email but asking for consent again', async () => {
+    subscribeToAlerts.mockResolvedValue({ ok: true, status: 'check_email' });
+    renderCard();
+    fireEvent.change(screen.getByLabelText('Correo'), { target: { value: 'el@example.com' } });
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: 'Quiero recibir alertas' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Corregir el correo o agregar otro municipio' }));
+
+    expect(screen.getByLabelText('Correo')).toHaveValue('el@example.com');
+    expect(screen.getByLabelText('Correo')).toHaveFocus();
+    expect(screen.getByRole('checkbox')).not.toBeChecked();
+    expect(screen.getByRole('button', { name: 'Quiero recibir alertas' })).toBeDisabled();
   });
 
   it('shows a friendly error without breaking', async () => {
