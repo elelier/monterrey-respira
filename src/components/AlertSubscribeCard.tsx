@@ -9,7 +9,7 @@ import {
   subscribeToAlerts,
 } from '../services/alertSubscriptionService';
 import { submitAlertWaitlistSignal } from '../services/coreSignalService';
-import { getCityDisplayName } from '../utils/cityDisplayName';
+import { getCityDisplayName, summarizeCities } from '../utils/cityDisplayName';
 import { getCitySlug } from '../utils/cityRoutingUtils';
 
 interface AlertSubscribeCardProps {
@@ -18,7 +18,7 @@ interface AlertSubscribeCardProps {
 
 interface SubmittedRequest {
   email: string;
-  cityName: string;
+  places: string;
 }
 
 type FormState = 'idle' | 'sending' | 'done' | 'error';
@@ -35,32 +35,25 @@ const GENERIC_ERROR = 'No pudimos registrar tu solicitud ahora. Intenta más tar
 
 export default function AlertSubscribeCard({ defaultCityId }: AlertSubscribeCardProps) {
   const [email, setEmail] = useState('');
-  const [cityId, setCityId] = useState(defaultCityId);
-  const [cityTouched, setCityTouched] = useState(false);
+  // null: la persona no ha elegido y seguimos al municipio del tablero.
+  const [chosenIds, setChosenIds] = useState<number[] | null>(null);
   const [consent, setConsent] = useState(false);
   const [state, setState] = useState<FormState>('idle');
   const [errorMessage, setErrorMessage] = useState('');
   // Lo que la persona acaba de escribir; solo vive en memoria para mostrárselo.
   const [submitted, setSubmitted] = useState<SubmittedRequest | null>(null);
-  const resultHeadingRef = useRef<HTMLHeadingElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const returningToForm = useRef(false);
   const emailId = useId();
-  const cityIdField = useId();
+  const citiesLabelId = useId();
   const consentId = useId();
-
-  // Sigue al municipio del tablero mientras la persona no elija otro en el formulario.
-  useEffect(() => {
-    if (!cityTouched) {
-      setCityId(defaultCityId);
-    }
-  }, [defaultCityId, cityTouched]);
 
   // El formulario y el resultado se reemplazan entre sí: movemos el foco para que
   // teclado y lector de pantalla no se queden en un elemento que ya no existe.
   useEffect(() => {
     if (state === 'done') {
-      resultHeadingRef.current?.focus();
+      titleRef.current?.focus();
     } else if (state === 'idle' && returningToForm.current) {
       returningToForm.current = false;
       emailRef.current?.focus();
@@ -79,14 +72,19 @@ export default function AlertSubscribeCard({ defaultCityId }: AlertSubscribeCard
     return null;
   }
 
-  const canSubmit = consent && isValidAlertEmail(email) && state !== 'sending';
+  const cityIds = chosenIds ?? [defaultCityId];
+  const allSelected = cityIds.length === MONTERREY_LOCATIONS_WITH_COORDS.length;
+  const toggleCity = (id: number) =>
+    setChosenIds(cityIds.includes(id) ? cityIds.filter((item) => item !== id) : [...cityIds, id]);
+
+  const canSubmit = cityIds.length > 0 && consent && isValidAlertEmail(email) && state !== 'sending';
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!canSubmit) return;
 
     setState('sending');
-    const result = await subscribeToAlerts(email, cityId, consent);
+    const result = await subscribeToAlerts(email, cityIds, consent);
 
     if (!result.ok) {
       setErrorMessage((result.reason && ERROR_MESSAGES[result.reason]) || GENERIC_ERROR);
@@ -94,18 +92,18 @@ export default function AlertSubscribeCard({ defaultCityId }: AlertSubscribeCard
       return;
     }
 
-    const city = MONTERREY_LOCATIONS_WITH_COORDS.find((item) => item.city_id === cityId);
-    setSubmitted({ email: email.trim(), cityName: city ? getCityDisplayName(city.name) : 'tu municipio' });
+    const cities = MONTERREY_LOCATIONS_WITH_COORDS.filter((item) => cityIds.includes(item.city_id));
+    setSubmitted({ email: email.trim(), places: summarizeCities(cities.map((item) => item.name)) });
     setState('done');
     setConsent(false);
 
-    if (city) {
+    cities.forEach((city) => {
       void submitAlertWaitlistSignal({
-        cityId,
+        cityId: city.city_id,
         citySlug: getCitySlug(city),
         route: window.location.pathname,
       }).catch(() => undefined);
-    }
+    });
   };
 
   const handleStartOver = () => {
@@ -113,6 +111,9 @@ export default function AlertSubscribeCard({ defaultCityId }: AlertSubscribeCard
     setSubmitted(null);
     setState('idle');
   };
+
+  const done = state === 'done' && submitted;
+  const HeaderIcon = done ? IoMailUnreadOutline : IoNotificationsOutline;
 
   return (
     <section
@@ -124,72 +125,49 @@ export default function AlertSubscribeCard({ defaultCityId }: AlertSubscribeCard
           aria-hidden="true"
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--mty-accent)] text-[var(--mty-on-accent)]"
         >
-          <IoNotificationsOutline className="h-5 w-5" />
+          <HeaderIcon className="h-5 w-5" />
         </span>
         <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-wide text-[var(--mty-accent)]">Alertas gratis por correo</p>
-          <h2 id={TITLE_ID} className="scroll-mt-24 text-lg font-black text-[var(--mty-text)]">
-            Avísame cuando el aire empeore
+          <h2
+            id={TITLE_ID}
+            ref={titleRef}
+            tabIndex={-1}
+            className="scroll-mt-24 text-lg font-black text-[var(--mty-text)] focus:outline-none"
+          >
+            {done ? 'Falta que confirmes tu correo' : 'Avísame cuando el aire empeore'}
           </h2>
-          <p className="mt-1 text-sm text-[var(--mty-muted-text)]">
-            Te escribimos cuando la lectura disponible de tu municipio pase a «dañina para grupos sensibles» o peor.
-            Las lecturas llegan cada pocas horas, así que el aviso puede tardar; no es un servicio de emergencias.
-          </p>
+          {done ? (
+            // La respuesta es la misma para correos nuevos e inscritos, a propósito:
+            // el texto cubre ambos casos sin revelar cuál es.
+            <>
+              <p className="mt-1 text-sm text-[var(--mty-text)]">
+                En unas horas llegará un enlace a <strong className="[overflow-wrap:anywhere]">{submitted.email}</strong>{' '}
+                para activar tus alertas de <strong>{submitted.places}</strong>.
+              </p>
+              <p className="mt-2 text-xs text-[var(--mty-muted-text)]">
+                Revisa también spam. Si ya las tenías activas, no llegará otro correo.
+              </p>
+              <button
+                type="button"
+                onClick={handleStartOver}
+                className="mt-3 rounded text-left text-sm font-semibold text-[var(--mty-accent)] underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-[var(--mty-focus)]"
+              >
+                Cambiar correo o municipios
+              </button>
+            </>
+          ) : (
+            <p className="mt-1 text-sm text-[var(--mty-muted-text)]">
+              Te escribimos si llega a «dañino para grupos sensibles» o peor. El aviso puede tardar unas horas; no es un
+              servicio de emergencias.
+            </p>
+          )}
         </div>
       </div>
 
-      {state === 'done' && submitted ? (
-        <div className="mt-4 rounded-2xl border border-[var(--mty-border)] bg-[var(--mty-surface)] p-4">
-          <div className="flex items-start gap-3">
-            <IoMailUnreadOutline aria-hidden="true" className="mt-0.5 h-6 w-6 shrink-0 text-[var(--mty-accent)]" />
-            <div className="min-w-0">
-              <h3
-                ref={resultHeadingRef}
-                tabIndex={-1}
-                className="text-base font-black text-[var(--mty-text)] focus:outline-none"
-              >
-                Recibimos tu solicitud para {submitted.cityName}
-              </h3>
-              <p className="mt-1 text-sm text-[var(--mty-text)]">
-                Falta un paso: confirmar desde tu correo,{' '}
-                <strong className="[overflow-wrap:anywhere]">{submitted.email}</strong>.
-              </p>
-            </div>
-          </div>
-
-          {/* La respuesta es la misma para correos nuevos e inscritos, a propósito:
-              el texto cubre ambos casos sin revelar cuál es. */}
-          <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm text-[var(--mty-text)]">
-            <li>
-              <strong>Espera el correo.</strong> No llega al instante: sale con la próxima actualización de lecturas y
-              puede tardar varias horas.
-            </li>
-            <li>
-              <strong>Búscalo por su asunto:</strong> «Confirma tus alertas de calidad del aire». Si no lo ves, revisa
-              spam o promociones.
-            </li>
-            <li>
-              <strong>Pulsa «Confirmar mi correo»</strong> y, en la página que se abre, «Activar mis alertas». Empiezan en
-              ese momento.
-            </li>
-          </ol>
-
-          <p className="mt-4 rounded-xl bg-[var(--mty-accent-soft)] p-3 text-sm text-[var(--mty-text)]">
-            <strong>¿Ya te habías inscrito en {submitted.cityName}?</strong> Si ya confirmaste, tus alertas siguen
-            activas y no te llegará otro correo. Si te faltó confirmar, usa el correo que ya te enviamos.
-          </p>
-
-          <button
-            type="button"
-            onClick={handleStartOver}
-            className="mt-4 rounded text-left text-sm font-semibold text-[var(--mty-accent)] underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-[var(--mty-focus)]"
-          >
-            Corregir el correo o agregar otro municipio
-          </button>
-        </div>
-      ) : (
-        <form onSubmit={handleSubmit} noValidate className="mt-4 grid gap-3 sm:grid-cols-2">
-          <div>
+      {!done && (
+        <form onSubmit={handleSubmit} noValidate className="mt-4 grid gap-4">
+          <div className="sm:max-w-md">
             <label htmlFor={emailId} className="mb-1 block text-sm font-semibold text-[var(--mty-text)]">
               Correo
             </label>
@@ -205,26 +183,43 @@ export default function AlertSubscribeCard({ defaultCityId }: AlertSubscribeCard
               className="w-full rounded-xl border border-[var(--mty-border)] bg-[var(--mty-surface)] p-2 text-sm text-[var(--mty-text)] focus:outline-none focus:ring-2 focus:ring-[var(--mty-focus)]"
             />
           </div>
-          <div>
-            <label htmlFor={cityIdField} className="mb-1 block text-sm font-semibold text-[var(--mty-text)]">
-              Municipio
-            </label>
-            <select
-              id={cityIdField}
-              value={cityId}
-              onChange={(event) => {
-                setCityId(Number(event.target.value));
-                setCityTouched(true);
-              }}
-              className="w-full rounded-xl border border-[var(--mty-border)] bg-[var(--mty-surface)] p-2 text-sm text-[var(--mty-text)] focus:outline-none focus:ring-2 focus:ring-[var(--mty-focus)]"
-            >
-              {MONTERREY_LOCATIONS_WITH_COORDS.map((city) => (
-                <option key={city.city_id} value={city.city_id}>{getCityDisplayName(city.name)}</option>
-              ))}
-            </select>
+          <div role="group" aria-labelledby={citiesLabelId}>
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <span id={citiesLabelId} className="text-sm font-semibold text-[var(--mty-text)]">Municipios</span>
+              <button
+                type="button"
+                onClick={() => setChosenIds(allSelected ? [] : MONTERREY_LOCATIONS_WITH_COORDS.map((city) => city.city_id))}
+                className="rounded text-sm font-semibold text-[var(--mty-accent)] underline underline-offset-4 focus:outline-none focus:ring-2 focus:ring-[var(--mty-focus)]"
+              >
+                {allSelected ? 'Quitar todos' : 'Elegir todos'}
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {MONTERREY_LOCATIONS_WITH_COORDS.map((city) => {
+                const selected = cityIds.includes(city.city_id);
+                return (
+                  <label
+                    key={city.city_id}
+                    className={`flex cursor-pointer items-center gap-2 rounded-full border px-3 py-2 text-sm text-[var(--mty-text)] transition focus-within:ring-2 focus-within:ring-[var(--mty-focus)] ${
+                      selected
+                        ? 'border-[var(--mty-accent)] bg-[var(--mty-accent-soft)] font-semibold'
+                        : 'border-[var(--mty-border)] bg-[var(--mty-surface)]'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selected}
+                      onChange={() => toggleCity(city.city_id)}
+                      className="accent-[var(--mty-accent)] focus:outline-none"
+                    />
+                    {getCityDisplayName(city.name)}
+                  </label>
+                );
+              })}
+            </div>
           </div>
 
-          <div className="flex items-start gap-2 sm:col-span-2">
+          <div className="flex items-start gap-2">
             <input
               id={consentId}
               type="checkbox"
@@ -233,17 +228,17 @@ export default function AlertSubscribeCard({ defaultCityId }: AlertSubscribeCard
               className="mt-1"
             />
             <label htmlFor={consentId} className="text-xs text-[var(--mty-muted-text)]">
-              Acepto que MonterreyRespira guarde mi correo y municipio solo para enviarme alertas de calidad del aire.
+              Acepto que MonterreyRespira guarde mi correo y municipios solo para enviarme alertas de calidad del aire.
               Puedo darme de baja en un clic desde cualquier correo. Consulta la{' '}
               <Link to="/politica-de-privacidad#alertas" className="underline">política de privacidad</Link>.
             </label>
           </div>
 
           {state === 'error' && (
-            <p role="alert" className="text-xs text-[var(--mty-text)] sm:col-span-2">{errorMessage}</p>
+            <p role="alert" className="text-xs text-[var(--mty-text)]">{errorMessage}</p>
           )}
 
-          <div className="sm:col-span-2">
+          <div>
             <button
               type="submit"
               disabled={!canSubmit}

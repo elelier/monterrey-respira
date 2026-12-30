@@ -13,3 +13,11 @@ const DISPLAY_NAMES: Record<string, string> = {
 export function getCityDisplayName(name: string) {
   return DISPLAY_NAMES[slugifyCityName(name)] ?? name;
 }
+
+/** Nombra hasta tres municipios; si son más, solo los cuenta. */
+export function summarizeCities(names: readonly string[]) {
+  const display = names.map(getCityDisplayName);
+  if (display.length > 3) return `${display.length} municipios`;
+  if (display.length < 2) return display[0] ?? 'tu municipio';
+  return `${display.slice(0, -1).join(', ')} y ${display[display.length - 1]}`;
+}

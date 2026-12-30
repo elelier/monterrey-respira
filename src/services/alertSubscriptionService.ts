@@ -67,14 +67,14 @@ async function callAlertRpc(fn: string, args: Record<string, unknown>): Promise<
   }
 }
 
-export function subscribeToAlerts(email: string, cityId: number, consent: boolean) {
+export function subscribeToAlerts(email: string, cityIds: readonly number[], consent: boolean) {
   if (!ALERTS_SUBSCRIBE_ENABLED) {
     return Promise.resolve<AlertRpcResult>({ ok: false, reason: 'disabled' });
   }
 
-  return callAlertRpc('subscribe_air_quality_alerts', {
+  return callAlertRpc('subscribe_air_quality_alerts_cities', {
     p_email: email.trim(),
-    p_city_id: cityId,
+    p_city_ids: cityIds,
     p_consent: consent,
     p_consent_version: ALERTS_CONSENT_TEXT_VERSION,
   });
@@ -84,6 +84,14 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 
 export function isValidAlertToken(token: string | null): token is string {
   return Boolean(token && UUID_PATTERN.test(token));
+}
+
+const MAX_TOKENS_PER_LINK = 50;
+
+/** Un enlace trae un token por municipio, separados por punto. Vacío si alguno no es válido. */
+export function parseAlertTokens(raw: string | null): string[] {
+  const tokens = [...new Set((raw ?? '').split('.'))];
+  return tokens.length <= MAX_TOKENS_PER_LINK && tokens.every(isValidAlertToken) ? tokens : [];
 }
 
 export function confirmAlerts(token: string) {

@@ -23,18 +23,18 @@ describe('alertSubscriptionService', () => {
 
   it('does nothing when the flag is off', async () => {
     const service = await load(false);
-    expect(await service.subscribeToAlerts('el@example.com', 9, true)).toEqual({ ok: false, reason: 'disabled' });
+    expect(await service.subscribeToAlerts('el@example.com', [9], true)).toEqual({ ok: false, reason: 'disabled' });
     expect(rpcMock).not.toHaveBeenCalled();
   });
 
   it('sends trimmed email, city, consent and text version', async () => {
     rpcMock.mockReturnValue(resolves({ ok: true, status: 'check_email' }));
     const service = await load(true);
-    const result = await service.subscribeToAlerts('  el@example.com ', 9, true);
+    const result = await service.subscribeToAlerts('  el@example.com ', [9, 12], true);
     expect(result).toMatchObject({ ok: true, status: 'check_email' });
-    expect(rpcMock).toHaveBeenCalledWith('subscribe_air_quality_alerts', {
+    expect(rpcMock).toHaveBeenCalledWith('subscribe_air_quality_alerts_cities', {
       p_email: 'el@example.com',
-      p_city_id: 9,
+      p_city_ids: [9, 12],
       p_consent: true,
       p_consent_version: service.ALERTS_CONSENT_TEXT_VERSION,
     });
@@ -58,7 +58,7 @@ describe('alertSubscriptionService', () => {
       abortSignal: (signal: AbortSignal) => new Promise((_, reject) => signal.addEventListener('abort', () => reject(new Error('aborted')))),
     });
     const service = await load(true);
-    const pending = service.subscribeToAlerts('el@example.com', 9, true);
+    const pending = service.subscribeToAlerts('el@example.com', [9], true);
     await vi.advanceTimersByTimeAsync(service.ALERTS_RPC_TIMEOUT_MS + 10);
     await expect(pending).resolves.toEqual({ ok: false, reason: 'timeout' });
   });
@@ -69,5 +69,14 @@ describe('alertSubscriptionService', () => {
     expect(service.isValidAlertEmail('el@example')).toBe(false);
     expect(service.isValidAlertToken('not-a-token')).toBe(false);
     expect(service.isValidAlertToken('00000000-0000-4000-8000-000000000000')).toBe(true);
+  });
+
+  it('reads one token per city and rejects the whole link if any is malformed', async () => {
+    const service = await load(true);
+    const a = '00000000-0000-4000-8000-000000000001';
+    const b = '00000000-0000-4000-8000-000000000002';
+    expect(service.parseAlertTokens(`${a}.${b}.${a}`)).toEqual([a, b]);
+    expect(service.parseAlertTokens(`${a}.x`)).toEqual([]);
+    expect(service.parseAlertTokens(null)).toEqual([]);
   });
 });
