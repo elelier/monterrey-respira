@@ -30,30 +30,34 @@ describe('AlertTokenPage', () => {
   it('unsubscribes in one click when the page opens', async () => {
     unsubscribeFromAlerts.mockResolvedValue({ ok: true, status: 'unsubscribed', cityName: 'Monterrey' });
     renderAt('unsubscribe', `?token=${TOKEN}`);
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('ya no te enviaremos alertas para Monterrey'));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('ya no te enviaremos alertas de Monterrey'));
     expect(unsubscribeFromAlerts).toHaveBeenCalledTimes(1);
   });
 
   it('requires a click to confirm so mail scanners cannot confirm alone', async () => {
-    confirmAlerts.mockResolvedValue({ ok: true, status: 'active', cityName: 'Guadalupe' });
+    confirmAlerts.mockResolvedValue({ ok: true, status: 'active', cityName: 'San Pedro Garza Garcia' });
     renderAt('confirm', `?token=${TOKEN}`);
     expect(confirmAlerts).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmar mis alertas' }));
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('¡Confirmado!'));
+    fireEvent.click(screen.getByRole('button', { name: 'Activar mis alertas' }));
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Tus alertas están activas'));
+    expect(screen.getByRole('status')).toHaveTextContent('en San Pedro Garza García empeore');
+    expect(screen.getByRole('link', { name: 'Ver cómo está el aire ahora' })).toHaveAttribute('href', '/?city=san-pedro-garza-garcia');
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus());
     expect(confirmAlerts).toHaveBeenCalledWith(TOKEN);
   });
 
   it('rejects malformed tokens without calling the database', () => {
     renderAt('unsubscribe', '?token=abc');
-    expect(screen.getByRole('alert')).toHaveTextContent('no es válido');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('no es válido');
     expect(unsubscribeFromAlerts).not.toHaveBeenCalled();
   });
 
   it('explains expired links', async () => {
     confirmAlerts.mockResolvedValue({ ok: false, reason: 'expired' });
     renderAt('confirm', `?token=${TOKEN}`);
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmar mis alertas' }));
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('caducó'));
+    fireEvent.click(screen.getByRole('button', { name: 'Activar mis alertas' }));
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('caducó'));
+    expect(screen.getByRole('link', { name: 'Suscribirme otra vez' })).toHaveAttribute('href', '/#alertas-titulo');
   });
 });
 
@@ -84,7 +88,7 @@ describe('AlertTokenPage retry', () => {
   it('does not offer retry for invalid tokens', async () => {
     confirmAlerts.mockResolvedValue({ ok: false, reason: 'invalid_token' });
     renderAt('confirm', `?token=${TOKEN}`);
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmar mis alertas' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Activar mis alertas' }));
     await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument());
     expect(screen.queryByRole('button', { name: 'Intentar de nuevo' })).not.toBeInTheDocument();
   });
