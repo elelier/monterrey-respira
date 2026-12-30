@@ -3,8 +3,13 @@ import { getSupabaseClient } from './apiService';
 /** Formulario de alertas por correo (#61). Apagado salvo VITE_ALERTS_SUBSCRIBE_ENABLED='true'. */
 const ALERTS_SUBSCRIBE_ENABLED = import.meta.env.VITE_ALERTS_SUBSCRIBE_ENABLED === 'true';
 
-/** Versión del texto de consentimiento que se guarda con cada suscripción. */
-export const ALERTS_CONSENT_TEXT_VERSION = 'alertas-v1';
+/**
+ * Versión del texto de consentimiento que se guarda con cada suscripción.
+ * - alertas-v1: "Acepto que MonterreyRespira guarde mi correo y municipios solo para enviarme
+ *   alertas de calidad del aire. Puedo darme de baja en un clic desde cualquier correo."
+ * - alertas-v2: "Acepto que guarden mi correo solo para enviarme estas alertas."
+ */
+export const ALERTS_CONSENT_TEXT_VERSION = 'alertas-v2';
 export const ALERTS_RPC_TIMEOUT_MS = 5000;
 
 export type AlertRpcReason =

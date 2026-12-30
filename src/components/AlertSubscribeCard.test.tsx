@@ -31,22 +31,41 @@ describe('AlertSubscribeCard', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('requires explicit consent (unchecked by default) and a valid email', () => {
+  it('says what is missing and moves focus there instead of sending', () => {
     renderCard();
     const submit = screen.getByRole('button', { name: 'Quiero recibir alertas' });
     const consent = screen.getByRole('checkbox', { name: /^Acepto/ });
     expect(consent).not.toBeChecked();
+
+    fireEvent.click(submit);
+    expect(screen.getByRole('alert')).toHaveTextContent('Escribe un correo válido');
+    expect(screen.getByLabelText('Correo')).toHaveFocus();
+
     fireEvent.change(screen.getByLabelText('Correo'), { target: { value: 'el@example.com' } });
-    expect(submit).toBeDisabled();
-    fireEvent.click(consent);
-    expect(submit).toBeEnabled();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    fireEvent.click(submit);
+    expect(screen.getByRole('alert')).toHaveTextContent('Marca la casilla');
+    expect(consent).toHaveFocus();
+    expect(subscribeToAlerts).not.toHaveBeenCalled();
+  });
+
+  it('keeps the city list closed until asked and sums up the choice', () => {
+    renderCard();
+    const trigger = screen.getByRole('button', { name: 'Municipios Monterrey' });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('checkbox', { name: 'Guadalupe' })).not.toBeInTheDocument();
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Guadalupe' }));
+    expect(trigger).toHaveAccessibleName('Municipios Monterrey y Guadalupe');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'San Pedro' }));
+    expect(trigger).toHaveAccessibleName('Municipios 3 municipios');
   });
 
   it('subscribes, asks to confirm by email and sends an anonymous waitlist signal', async () => {
     subscribeToAlerts.mockResolvedValue({ ok: true, status: 'check_email' });
     renderCard();
     fireEvent.change(screen.getByLabelText('Correo'), { target: { value: 'el@example.com' } });
-    fireEvent.click(screen.getByLabelText('San Pedro Garza García'));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'San Pedro', hidden: true }));
     fireEvent.click(screen.getByRole('checkbox', { name: /^Acepto/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Quiero recibir alertas' }));
 
@@ -72,7 +91,8 @@ describe('AlertSubscribeCard', () => {
     expect(screen.getByLabelText('Correo')).toHaveValue('el@example.com');
     expect(screen.getByLabelText('Correo')).toHaveFocus();
     expect(screen.getByRole('checkbox', { name: /^Acepto/ })).not.toBeChecked();
-    expect(screen.getByRole('button', { name: 'Quiero recibir alertas' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Quiero recibir alertas' }));
+    expect(subscribeToAlerts).toHaveBeenCalledTimes(1);
   });
 
   it('shows a friendly error without breaking', async () => {
@@ -91,13 +111,13 @@ describe('AlertSubscribeCard city sync', () => {
     enabled = true;
     const { rerender } = render(<MemoryRouter><AlertSubscribeCard defaultCityId={9} /></MemoryRouter>);
     rerender(<MemoryRouter><AlertSubscribeCard defaultCityId={7} /></MemoryRouter>);
-    expect(screen.getByLabelText('Guadalupe')).toBeChecked();
-    expect(screen.getByLabelText('Monterrey')).not.toBeChecked();
-    fireEvent.click(screen.getByLabelText('San Pedro Garza García'));
+    expect(screen.getByRole('checkbox', { name: 'Guadalupe', hidden: true })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Monterrey', hidden: true })).not.toBeChecked();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'San Pedro', hidden: true }));
     rerender(<MemoryRouter><AlertSubscribeCard defaultCityId={9} /></MemoryRouter>);
-    expect(screen.getByLabelText('Guadalupe')).toBeChecked();
-    expect(screen.getByLabelText('San Pedro Garza García')).toBeChecked();
-    expect(screen.getByLabelText('Monterrey')).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Guadalupe', hidden: true })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'San Pedro', hidden: true })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Monterrey', hidden: true })).not.toBeChecked();
   });
 
   it('selects all, clears all, and needs at least one city', () => {
@@ -105,11 +125,13 @@ describe('AlertSubscribeCard city sync', () => {
     renderCard();
     fireEvent.change(screen.getByLabelText('Correo'), { target: { value: 'el@example.com' } });
     fireEvent.click(screen.getByRole('checkbox', { name: /^Acepto/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Elegir todos' }));
-    expect(screen.getByLabelText('García')).toBeChecked();
-    fireEvent.click(screen.getByRole('button', { name: 'Quitar todos' }));
-    expect(screen.getByLabelText('García')).not.toBeChecked();
-    expect(screen.getByRole('button', { name: 'Quiero recibir alertas' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Todos', hidden: true }));
+    expect(screen.getByRole('checkbox', { name: 'García', hidden: true })).toBeChecked();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Todos', hidden: true }));
+    expect(screen.getByRole('checkbox', { name: 'García', hidden: true })).not.toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: 'Quiero recibir alertas' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Elige al menos un municipio');
+    expect(screen.getByRole('button', { name: /^Municipios/ })).toHaveAttribute('aria-expanded', 'true');
   });
 });
 
