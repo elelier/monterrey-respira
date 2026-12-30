@@ -34,7 +34,7 @@ describe('AlertSubscribeCard', () => {
   it('requires explicit consent (unchecked by default) and a valid email', () => {
     renderCard();
     const submit = screen.getByRole('button', { name: 'Quiero recibir alertas' });
-    const consent = screen.getByRole('checkbox');
+    const consent = screen.getByRole('checkbox', { name: /^Acepto/ });
     expect(consent).not.toBeChecked();
     fireEvent.change(screen.getByLabelText('Correo'), { target: { value: 'el@example.com' } });
     expect(submit).toBeDisabled();
@@ -46,17 +46,17 @@ describe('AlertSubscribeCard', () => {
     subscribeToAlerts.mockResolvedValue({ ok: true, status: 'check_email' });
     renderCard();
     fireEvent.change(screen.getByLabelText('Correo'), { target: { value: 'el@example.com' } });
-    fireEvent.change(screen.getByLabelText('Municipio'), { target: { value: '12' } });
-    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByLabelText('San Pedro Garza García'));
+    fireEvent.click(screen.getByRole('checkbox', { name: /^Acepto/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Quiero recibir alertas' }));
 
-    const heading = await screen.findByRole('heading', { name: 'Recibimos tu solicitud para San Pedro Garza García' });
+    const heading = await screen.findByRole('heading', { name: 'Falta que confirmes tu correo' });
     expect(heading).toHaveFocus();
     expect(screen.getByText('el@example.com')).toBeInTheDocument();
-    expect(screen.getByText(/puede tardar varias horas/)).toBeInTheDocument();
-    expect(screen.getByText(/revisa\s+spam/)).toBeInTheDocument();
-    expect(screen.getByText(/¿Ya te habías inscrito en San Pedro Garza García\?/)).toBeInTheDocument();
-    expect(subscribeToAlerts).toHaveBeenCalledWith('el@example.com', 12, true);
+    expect(screen.getByText('Monterrey y San Pedro Garza García')).toBeInTheDocument();
+    expect(screen.getByText(/Si ya las tenías activas, no llegará otro correo/)).toBeInTheDocument();
+    expect(subscribeToAlerts).toHaveBeenCalledWith('el@example.com', [9, 12], true);
+    expect(submitAlertWaitlistSignal).toHaveBeenCalledTimes(2);
     expect(submitAlertWaitlistSignal).toHaveBeenCalledWith(expect.objectContaining({ cityId: 12, citySlug: 'san-pedro-garza-garcia' }));
     expect(JSON.stringify(submitAlertWaitlistSignal.mock.calls)).not.toContain('el@example.com');
   });
@@ -65,13 +65,13 @@ describe('AlertSubscribeCard', () => {
     subscribeToAlerts.mockResolvedValue({ ok: true, status: 'check_email' });
     renderCard();
     fireEvent.change(screen.getByLabelText('Correo'), { target: { value: 'el@example.com' } });
-    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('checkbox', { name: /^Acepto/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Quiero recibir alertas' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Corregir el correo o agregar otro municipio' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Cambiar correo o municipios' }));
 
     expect(screen.getByLabelText('Correo')).toHaveValue('el@example.com');
     expect(screen.getByLabelText('Correo')).toHaveFocus();
-    expect(screen.getByRole('checkbox')).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /^Acepto/ })).not.toBeChecked();
     expect(screen.getByRole('button', { name: 'Quiero recibir alertas' })).toBeDisabled();
   });
 
@@ -79,7 +79,7 @@ describe('AlertSubscribeCard', () => {
     subscribeToAlerts.mockResolvedValue({ ok: false, reason: 'rate_limited' });
     renderCard();
     fireEvent.change(screen.getByLabelText('Correo'), { target: { value: 'el@example.com' } });
-    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('checkbox', { name: /^Acepto/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Quiero recibir alertas' }));
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Intenta de nuevo en una hora'));
     expect(submitAlertWaitlistSignal).not.toHaveBeenCalled();
@@ -91,10 +91,25 @@ describe('AlertSubscribeCard city sync', () => {
     enabled = true;
     const { rerender } = render(<MemoryRouter><AlertSubscribeCard defaultCityId={9} /></MemoryRouter>);
     rerender(<MemoryRouter><AlertSubscribeCard defaultCityId={7} /></MemoryRouter>);
-    expect(screen.getByLabelText('Municipio')).toHaveValue('7');
-    fireEvent.change(screen.getByLabelText('Municipio'), { target: { value: '12' } });
+    expect(screen.getByLabelText('Guadalupe')).toBeChecked();
+    expect(screen.getByLabelText('Monterrey')).not.toBeChecked();
+    fireEvent.click(screen.getByLabelText('San Pedro Garza García'));
     rerender(<MemoryRouter><AlertSubscribeCard defaultCityId={9} /></MemoryRouter>);
-    expect(screen.getByLabelText('Municipio')).toHaveValue('12');
+    expect(screen.getByLabelText('Guadalupe')).toBeChecked();
+    expect(screen.getByLabelText('San Pedro Garza García')).toBeChecked();
+    expect(screen.getByLabelText('Monterrey')).not.toBeChecked();
+  });
+
+  it('selects all, clears all, and needs at least one city', () => {
+    enabled = true;
+    renderCard();
+    fireEvent.change(screen.getByLabelText('Correo'), { target: { value: 'el@example.com' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: /^Acepto/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Elegir todos' }));
+    expect(screen.getByLabelText('García')).toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar todos' }));
+    expect(screen.getByLabelText('García')).not.toBeChecked();
+    expect(screen.getByRole('button', { name: 'Quiero recibir alertas' })).toBeDisabled();
   });
 });
 

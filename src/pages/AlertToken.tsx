@@ -6,10 +6,10 @@ import { SurfaceCard } from '../components/ui/VisualPrimitives';
 import {
   AlertRpcResult,
   confirmAlerts,
-  isValidAlertToken,
+  parseAlertTokens,
   unsubscribeFromAlerts,
 } from '../services/alertSubscriptionService';
-import { getCityDisplayName } from '../utils/cityDisplayName';
+import { summarizeCities } from '../utils/cityDisplayName';
 import { slugifyCityName } from '../utils/cityRoutingUtils';
 
 type Mode = 'confirm' | 'unsubscribe';
@@ -22,7 +22,7 @@ interface AlertTokenPageProps {
 interface ResultView {
   title: string;
   message: string;
-  /** Municipio confirmado, para enlazar a su lectura. */
+  /** Primer municipio confirmado, para enlazar a su lectura. */
   citySlug?: string;
   active?: boolean;
   canRetry?: boolean;
@@ -34,8 +34,28 @@ const INVALID_LINK: ResultView = {
   message: 'Vuelve al correo y pulsa el botón otra vez. Si copiaste el enlace, revisa que esté completo.',
 };
 
-function describeResult(mode: Mode, result: AlertRpcResult): ResultView {
-  const city = result.cityName ? getCityDisplayName(result.cityName) : null;
+function describeResults(mode: Mode, results: readonly AlertRpcResult[]): ResultView & { ok: boolean } {
+  // Repetir es seguro: lo que ya se activó o dio de baja responde igual. Por eso
+  // una falla de red en un solo municipio ofrece reintentar todo.
+  const failed = results.find((item) => item.reason === 'network_error' || item.reason === 'timeout');
+  const succeeded = results.filter((item) => item.ok);
+  if (failed || succeeded.length === 0) {
+    return { ok: false, ...describeResult(mode, failed ?? results[0], []) };
+  }
+
+  const cityNames = succeeded.flatMap((item) => (item.cityName ? [item.cityName] : []));
+  const allActive = succeeded.every((item) => item.status === 'already_active');
+  const view = describeResult(mode, { ok: true, status: allActive ? 'already_active' : succeeded[0].status }, cityNames);
+  const partial = succeeded.length < results.length;
+  return {
+    ok: true,
+    ...view,
+    message: partial ? `${view.message} Los demás municipios del enlace ya no estaban disponibles.` : view.message,
+  };
+}
+
+function describeResult(mode: Mode, result: AlertRpcResult, cityNames: readonly string[]): ResultView {
+  const city = cityNames.length > 0 ? summarizeCities(cityNames) : null;
 
   if (result.ok) {
     if (mode === 'unsubscribe') {
@@ -47,8 +67,8 @@ function describeResult(mode: Mode, result: AlertRpcResult): ResultView {
     }
     return {
       title: result.status === 'already_active' ? 'Tus alertas ya estaban activas' : 'Tus alertas están activas',
-      message: `Te avisaremos por correo cuando el aire${city ? ` en ${city}` : ''} empeore. No tienes que hacer nada más.`,
-      citySlug: result.cityName ? slugifyCityName(result.cityName) : undefined,
+      message: `Te escribiremos cuando el aire${city ? ` en ${city}` : ''} empeore.`,
+      citySlug: cityNames.length > 0 ? slugifyCityName(cityNames[0]) : undefined,
       active: true,
     };
   }
@@ -87,7 +107,8 @@ export default function AlertTokenPage({ mode }: AlertTokenPageProps) {
   // Se guarda en memoria al abrir la página: luego se quita de la URL y debe
   // seguir disponible para reintentar.
   const [token] = useState(() => searchParams.get('token'));
-  const tokenIsValid = isValidAlertToken(token);
+  const tokens = parseAlertTokens(token);
+  const tokenIsValid = tokens.length > 0;
   const [state, setState] = useState<ViewState>(tokenIsValid ? 'ready' : 'error');
   const [result, setResult] = useState<ResultView>(INVALID_LINK);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -104,9 +125,10 @@ export default function AlertTokenPage({ mode }: AlertTokenPageProps) {
   const run = async () => {
     if (!tokenIsValid) return;
     setState('working');
-    const response = mode === 'confirm' ? await confirmAlerts(token) : await unsubscribeFromAlerts(token);
-    setResult(describeResult(mode, response));
-    setState(response.ok ? 'done' : 'error');
+    const call = mode === 'confirm' ? confirmAlerts : unsubscribeFromAlerts;
+    const view = describeResults(mode, await Promise.all(tokens.map((item) => call(item))));
+    setResult(view);
+    setState(view.ok ? 'done' : 'error');
     // El botón que tenía el foco desaparece; el título ya cuenta el resultado.
     window.requestAnimationFrame(() => titleRef.current?.focus());
   };
@@ -150,7 +172,7 @@ export default function AlertTokenPage({ mode }: AlertTokenPageProps) {
         {!finished && mode === 'confirm' && (
           <>
             <p className="mt-3 text-base text-[var(--mty-text)]">
-              Pulsa el botón y empezaremos a avisarte cuando el aire de tu municipio empeore.
+              Con este clic empezamos a avisarte cuando el aire empeore.
             </p>
             <button
               type="button"
@@ -173,11 +195,9 @@ export default function AlertTokenPage({ mode }: AlertTokenPageProps) {
             </p>
 
             {result.active && (
-              <ul className="mt-5 list-disc space-y-2 border-t border-[var(--mty-border)] pl-5 pt-5 text-sm text-[var(--mty-muted-text)]">
-                <li>Te escribimos si la lectura pasa a «dañina para grupos sensibles» o peor.</li>
-                <li>Si el aire sigue mal, dejamos pasar varias horas antes de volver a escribirte.</li>
-                <li>Puedes darte de baja en un clic desde cualquier correo.</li>
-              </ul>
+              <p className="mt-2 text-sm text-[var(--mty-muted-text)]">
+                Puedes darte de baja en un clic desde cualquier correo.
+              </p>
             )}
 
             <div className="mt-6 flex flex-col items-stretch gap-4 sm:flex-row sm:flex-wrap sm:items-center">

@@ -93,3 +93,28 @@ describe('AlertTokenPage retry', () => {
     expect(screen.queryByRole('button', { name: 'Intentar de nuevo' })).not.toBeInTheDocument();
   });
 });
+
+describe('AlertTokenPage several cities', () => {
+  const OTHER = '00000000-0000-4000-8000-000000000001';
+
+  it('activates every city in the link with one click', async () => {
+    confirmAlerts.mockReset().mockImplementation((token: string) =>
+      Promise.resolve({ ok: true, status: 'active', cityName: token === TOKEN ? 'Garcia' : 'Monterrey' }));
+    renderAt('confirm', `?token=${TOKEN}.${OTHER}`);
+    fireEvent.click(screen.getByRole('button', { name: 'Activar mis alertas' }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('el aire en García y Monterrey empeore'));
+    expect(confirmAlerts.mock.calls).toEqual([[TOKEN], [OTHER]]);
+  });
+
+  it('says so when only some cities could be activated, and offers retry on network errors', async () => {
+    confirmAlerts.mockReset()
+      .mockResolvedValueOnce({ ok: true, status: 'active', cityName: 'Garcia' })
+      .mockResolvedValueOnce({ ok: false, reason: 'timeout' })
+      .mockResolvedValueOnce({ ok: true, status: 'already_active', cityName: 'Garcia' })
+      .mockResolvedValueOnce({ ok: false, reason: 'unsubscribed' });
+    renderAt('confirm', `?token=${TOKEN}.${OTHER}`);
+    fireEvent.click(screen.getByRole('button', { name: 'Activar mis alertas' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Intentar de nuevo' }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('ya no estaban disponibles'));
+  });
+});
